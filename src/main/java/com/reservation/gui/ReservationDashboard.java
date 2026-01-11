@@ -1,0 +1,3652 @@
+package com.reservation.gui;
+
+
+
+import com.reservation.dao.*;
+
+import com.reservation.model.*;
+
+
+
+import javax.swing.*;
+
+import javax.swing.border.*;
+
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import javax.swing.table.*;
+
+import java.awt.*;
+
+import java.awt.event.*;
+
+import java.awt.image.BufferedImage;
+
+import java.io.*;
+
+import java.nio.charset.StandardCharsets;
+
+import java.sql.Date;
+
+import java.sql.Time;
+
+import java.text.SimpleDateFormat;
+
+import java.util.List;
+
+import javax.imageio.ImageIO;
+
+import java.io.IOException;
+
+import java.io.InputStream;
+
+
+
+/**
+
+* Modern Styled Swing GUI Dashboard for Reservation System
+
+*/
+
+public class ReservationDashboard extends JFrame {
+
+
+private static final long serialVersionUID = 1L;
+
+
+// Modern Color Scheme
+
+private static final Color PRIMARY_COLOR = new Color(41, 128, 185); // Blue
+
+private static final Color PRIMARY_DARK = new Color(31, 97, 141); // Dark Blue
+
+private static final Color SECONDARY_COLOR = new Color(52, 73, 94); // Dark Gray
+
+private static final Color SUCCESS_COLOR = new Color(39, 174, 96); // Green
+
+private static final Color WARNING_COLOR = new Color(241, 196, 15); // Yellow
+
+private static final Color DANGER_COLOR = new Color(231, 76, 60); // Red
+
+private static final Color BACKGROUND_COLOR = new Color(236, 240, 241); // Light Gray
+
+private static final Color CARD_COLOR = Color.WHITE;
+
+private static final Color TEXT_PRIMARY = new Color(44, 62, 80); // Dark Text
+
+private static final Color TEXT_SECONDARY = new Color(127, 140, 141); // Gray Text
+
+
+// Modern Fonts
+
+private static final Font TITLE_FONT = new Font("Segoe UI", Font.BOLD, 24);
+
+private static final Font HEADER_FONT = new Font("Segoe UI", Font.BOLD, 16);
+
+private static final Font BODY_FONT = new Font("Segoe UI", Font.PLAIN, 14);
+
+private static final Font BUTTON_FONT = new Font("Segoe UI", Font.BOLD, 12);
+
+
+// DAOs
+
+private SalleDAO salleDAO = new SalleDAO();
+
+private ReservationDAO reservationDAO = new ReservationDAO();
+
+private UtilisateurDAO utilisateurDAO = new UtilisateurDAO();
+
+
+// Current user
+
+private Utilisateur currentUser;
+
+
+// UI Components
+
+private JTabbedPane tabbedPane;
+
+private JTable sallesTable;
+
+private JTable reservationsTable;
+
+private JTable usersTable;
+
+private DefaultTableModel sallesTableModel;
+
+private DefaultTableModel reservationsTableModel;
+
+private DefaultTableModel usersTableModel;
+
+
+public ReservationDashboard() {
+
+setTitle("Systeme de Reservation de Salles de Reunion");
+
+setSize(1300, 800);
+
+setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+setLocationRelativeTo(null);
+
+getContentPane().setBackground(BACKGROUND_COLOR);
+
+
+// Show login dialog first
+
+if (!showLoginDialog()) {
+
+System.exit(0);
+
+}
+
+
+initComponents();
+
+loadData();
+
+}
+
+
+private boolean showLoginDialog() {
+
+// Create custom login dialog
+
+JDialog loginDialog = new JDialog(this, "Connexion", true);
+
+loginDialog.setSize(400, 500);
+
+loginDialog.setLocationRelativeTo(null);
+
+loginDialog.setUndecorated(false);
+
+
+// Main panel with gradient-like background
+
+JPanel mainPanel = new JPanel(new BorderLayout());
+
+mainPanel.setBackground(PRIMARY_COLOR);
+
+
+// Header panel
+
+JPanel headerPanel = new JPanel();
+
+headerPanel.setBackground(PRIMARY_COLOR);
+
+headerPanel.setBorder(new EmptyBorder(40, 20, 20, 20));
+
+headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+
+
+JLabel iconLabel = new JLabel(loadIcon("logo_ic.png", 64, 64));
+
+iconLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+
+JLabel titleLabel = new JLabel("Réservation de Salles");
+
+titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+
+titleLabel.setForeground(Color.WHITE);
+
+titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+
+JLabel subtitleLabel = new JLabel("Connectez-vous pour continuer");
+
+subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+
+subtitleLabel.setForeground(new Color(255, 255, 255, 200));
+
+subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+
+headerPanel.add(iconLabel);
+
+headerPanel.add(Box.createVerticalStrut(10));
+
+headerPanel.add(titleLabel);
+
+headerPanel.add(Box.createVerticalStrut(5));
+
+headerPanel.add(subtitleLabel);
+
+
+// Form panel
+
+JPanel formPanel = new JPanel();
+
+formPanel.setBackground(Color.WHITE);
+
+formPanel.setBorder(new EmptyBorder(30, 40, 30, 40));
+
+formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+
+
+// Email label with icon
+JPanel emailLabelPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+emailLabelPanel.setBackground(Color.WHITE);
+emailLabelPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+JLabel emailIconLabel = new JLabel(loadIcon("email_ic.png", 16, 16));
+JLabel emailTextLabel = new JLabel("Email");
+emailTextLabel.setFont(BODY_FONT);
+emailTextLabel.setForeground(TEXT_SECONDARY);
+emailLabelPanel.add(emailIconLabel);
+emailLabelPanel.add(emailTextLabel);
+
+
+JTextField emailField = new JTextField();
+
+emailField.setFont(BODY_FONT);
+
+emailField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(12, 15, 12, 15)
+
+));
+
+emailField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
+
+emailField.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+
+// Password label with icon
+JPanel passwordLabelPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+passwordLabelPanel.setBackground(Color.WHITE);
+passwordLabelPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+JLabel passwordIconLabel = new JLabel(loadIcon("password_ic.png", 16, 16));
+JLabel passwordTextLabel = new JLabel("Mot de passe");
+passwordTextLabel.setFont(BODY_FONT);
+passwordTextLabel.setForeground(TEXT_SECONDARY);
+passwordLabelPanel.add(passwordIconLabel);
+passwordLabelPanel.add(passwordTextLabel);
+
+
+JPasswordField passwordField = new JPasswordField();
+
+passwordField.setFont(BODY_FONT);
+
+passwordField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(12, 15, 12, 15)
+
+));
+
+passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
+
+passwordField.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+
+// Password field panel with show password button beside it
+JPanel passwordFieldPanel = new JPanel(new BorderLayout(5, 0));
+passwordFieldPanel.setBackground(Color.WHITE);
+passwordFieldPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
+passwordFieldPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+JButton showPassBtn = new JButton(loadIcon("show-password_.png", 20, 20));
+showPassBtn.setPreferredSize(new Dimension(45, 45));
+showPassBtn.setBackground(new Color(236, 240, 241));
+showPassBtn.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+showPassBtn.setFocusPainted(false);
+showPassBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+showPassBtn.setToolTipText("Afficher/Masquer le mot de passe");
+final boolean[] passVisible = {false};
+showPassBtn.addActionListener(e -> {
+    passVisible[0] = !passVisible[0];
+    if (passVisible[0]) {
+        passwordField.setEchoChar((char) 0);
+    } else {
+        passwordField.setEchoChar('•');
+    }
+});
+
+passwordFieldPanel.add(passwordField, BorderLayout.CENTER);
+passwordFieldPanel.add(showPassBtn, BorderLayout.EAST);
+
+
+formPanel.add(emailLabelPanel);
+
+formPanel.add(Box.createVerticalStrut(8));
+
+formPanel.add(emailField);
+
+formPanel.add(Box.createVerticalStrut(20));
+
+formPanel.add(passwordLabelPanel);
+
+formPanel.add(Box.createVerticalStrut(8));
+
+formPanel.add(passwordFieldPanel);
+
+formPanel.add(Box.createVerticalStrut(20));
+
+
+// Buttons
+
+JButton loginButton = createStyledButton("Se Connecter", SUCCESS_COLOR);
+
+loginButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
+
+
+final boolean[] loginSuccess = {false};
+
+
+loginButton.addActionListener(e -> {
+
+String email = emailField.getText().trim();
+
+String password = new String(passwordField.getPassword());
+
+
+currentUser = utilisateurDAO.authentifier(email, password);
+
+if (currentUser != null) {
+
+loginSuccess[0] = true;
+
+loginDialog.dispose();
+
+} else {
+
+// Shake effect on error
+
+Point originalLocation = loginDialog.getLocation();
+
+Timer shakeTimer = new Timer(50, null);
+
+final int[] shakeCount = {0};
+
+shakeTimer.addActionListener(evt -> {
+
+if (shakeCount[0] < 6) {
+
+int offset = (shakeCount[0] % 2 == 0) ? 10 : -10;
+
+loginDialog.setLocation(originalLocation.x + offset, originalLocation.y);
+
+shakeCount[0]++;
+
+} else {
+
+loginDialog.setLocation(originalLocation);
+
+shakeTimer.stop();
+
+}
+
+});
+
+shakeTimer.start();
+
+
+JOptionPane.showMessageDialog(loginDialog,
+
+"Email ou mot de passe incorrect!",
+
+"Erreur", JOptionPane.ERROR_MESSAGE);
+
+}
+
+});
+
+
+// Enter key to login
+
+passwordField.addActionListener(e -> loginButton.doClick());
+
+
+formPanel.add(loginButton);
+
+
+// Footer
+
+JPanel footerPanel = new JPanel();
+
+footerPanel.setBackground(Color.WHITE);
+
+footerPanel.setBorder(new EmptyBorder(10, 20, 20, 20));
+
+JLabel footerLabel = new JLabel("© 2026 Système de Réservation");
+
+footerLabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+
+footerLabel.setForeground(TEXT_SECONDARY);
+
+footerPanel.add(footerLabel);
+
+
+mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+mainPanel.add(formPanel, BorderLayout.CENTER);
+
+mainPanel.add(footerPanel, BorderLayout.SOUTH);
+
+
+loginDialog.setContentPane(mainPanel);
+
+loginDialog.setVisible(true);
+
+
+return loginSuccess[0];
+
+}
+
+
+// Create modern styled button
+
+private JButton createStyledButton(String text, Color bgColor) {
+
+JButton button = new JButton(text);
+
+button.setFont(BUTTON_FONT);
+
+button.setForeground(Color.WHITE);
+
+button.setBackground(bgColor);
+
+button.setOpaque(true);
+
+button.setContentAreaFilled(true);
+
+button.setBorderPainted(false);
+
+button.setBorder(new EmptyBorder(10, 20, 10, 20));
+
+button.setFocusPainted(false);
+
+button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+
+// Hover effect
+
+button.addMouseListener(new MouseAdapter() {
+
+Color originalColor = bgColor;
+
+@Override
+
+public void mouseEntered(MouseEvent e) {
+
+button.setBackground(originalColor.brighter());
+
+}
+
+@Override
+
+public void mouseExited(MouseEvent e) {
+
+button.setBackground(originalColor);
+
+}
+
+@Override
+
+public void mousePressed(MouseEvent e) {
+
+button.setBackground(originalColor.darker());
+
+}
+
+@Override
+
+public void mouseReleased(MouseEvent e) {
+
+button.setBackground(originalColor);
+
+}
+
+});
+
+
+return button;
+
+}
+
+
+// Create styled button with custom icon
+
+private JButton createStyledButton(String text, Color bgColor, String iconPath) {
+
+JButton button = createStyledButton(text, bgColor);
+
+ImageIcon icon = loadIcon(iconPath, 16, 16);
+
+if (icon != null) {
+
+button.setIcon(icon);
+
+button.setIconTextGap(8);
+
+}
+
+return button;
+
+}
+
+
+// Load icon from resources/icons folder
+
+// Place your downloaded icons in: src/main/resources/icons/
+
+// Example: src/main/resources/icons/refresh.png
+
+private ImageIcon loadIcon(String iconName, int width, int height) {
+
+try {
+
+// Try to load from resources/icons folder
+
+String path = "/icons/" + iconName;
+
+InputStream is = getClass().getResourceAsStream(path);
+
+if (is != null) {
+
+BufferedImage img = ImageIO.read(is);
+
+Image scaledImg = img.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+
+return new ImageIcon(scaledImg);
+
+}
+
+} catch (IOException e) {
+
+System.err.println("Could not load icon: " + iconName);
+
+}
+
+return null;
+
+}
+
+
+// Load icon with default size (20x20)
+
+private ImageIcon loadIcon(String iconName) {
+
+return loadIcon(iconName, 20, 20);
+
+}
+
+
+private void initComponents() {
+
+// Create main container
+
+JPanel mainContainer = new JPanel(new BorderLayout());
+
+mainContainer.setBackground(BACKGROUND_COLOR);
+
+
+// Create modern header panel
+
+JPanel headerPanel = createHeaderPanel();
+
+mainContainer.add(headerPanel, BorderLayout.NORTH);
+
+
+// Main tabbed pane with custom styling
+
+tabbedPane = new JTabbedPane();
+
+tabbedPane.setFont(HEADER_FONT);
+
+tabbedPane.setBackground(BACKGROUND_COLOR);
+
+tabbedPane.setBorder(new EmptyBorder(10, 15, 15, 15));
+
+
+// Salles tab
+
+tabbedPane.addTab("Salles", loadIcon("booking_ic.png", 20, 20), createSallesPanel());
+
+
+// Reservations tab
+
+tabbedPane.addTab("Reservations", loadIcon("calender_ic.png", 20, 20), createReservationsPanel());
+
+
+// Admin tab (only for admins)
+
+if (currentUser != null && "ADMIN".equals(currentUser.getRole())) {
+
+tabbedPane.addTab("Utilisateurs", loadIcon("users_ic.png", 20, 20), createUsersPanel());
+
+tabbedPane.addTab("Administration", loadIcon("settings_ic.png", 20, 20), createAdminPanel());
+
+}
+
+
+mainContainer.add(tabbedPane, BorderLayout.CENTER);
+
+
+// Modern status bar
+
+JPanel statusBar = new JPanel(new BorderLayout());
+
+statusBar.setBackground(SECONDARY_COLOR);
+
+statusBar.setBorder(new EmptyBorder(10, 20, 10, 20));
+
+
+JLabel statusLabel = new JLabel("Connecte: " + currentUser.getPrenom() + " " + currentUser.getNom() +
+
+" (" + currentUser.getRole() + ")");
+
+statusLabel.setIcon(loadIcon("success_ic.png", 16, 16));
+
+statusLabel.setForeground(Color.WHITE);
+
+statusLabel.setFont(BODY_FONT);
+
+
+JLabel timeLabel = new JLabel(new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date()));
+
+timeLabel.setForeground(new Color(255, 255, 255, 180));
+
+timeLabel.setFont(BODY_FONT);
+
+
+statusBar.add(statusLabel, BorderLayout.WEST);
+
+statusBar.add(timeLabel, BorderLayout.EAST);
+
+
+mainContainer.add(statusBar, BorderLayout.SOUTH);
+
+
+add(mainContainer);
+
+}
+
+
+// Create modern header panel
+
+private JPanel createHeaderPanel() {
+
+JPanel header = new JPanel(new BorderLayout());
+
+header.setBackground(PRIMARY_COLOR);
+
+header.setBorder(new EmptyBorder(15, 25, 15, 25));
+
+
+// Left side - Logo and title
+
+JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+
+leftPanel.setOpaque(false);
+
+
+JLabel logoLabel = new JLabel(loadIcon("logo_ic.png", 32, 32));
+
+
+JPanel titlePanel = new JPanel();
+
+titlePanel.setOpaque(false);
+
+titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+
+
+JLabel titleLabel = new JLabel("RéservaSalle");
+
+titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+
+titleLabel.setForeground(Color.WHITE);
+
+
+JLabel subtitleLabel = new JLabel("Système de Gestion de Salles de Réunion");
+
+subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+subtitleLabel.setForeground(new Color(255, 255, 255, 180));
+
+
+titlePanel.add(titleLabel);
+
+titlePanel.add(subtitleLabel);
+
+
+leftPanel.add(logoLabel);
+
+leftPanel.add(titlePanel);
+
+
+// Right side - User info and logout
+
+JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+
+rightPanel.setOpaque(false);
+
+
+JLabel userIcon = new JLabel(loadIcon("user_ic.png", 20, 20));
+
+
+JLabel userLabel = new JLabel(currentUser.getPrenom() + " " + currentUser.getNom());
+
+userLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+userLabel.setForeground(Color.WHITE);
+
+
+JLabel roleLabel = new JLabel("(" + currentUser.getRole() + ")");
+
+roleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+roleLabel.setForeground(WARNING_COLOR);
+
+
+JButton logoutBtn = createStyledButton("Deconnexion", DANGER_COLOR, "logout_ic.png");
+
+logoutBtn.addActionListener(e -> {
+
+int confirm = showStyledConfirmDialog("Deconnexion",
+
+"Êtes-vous sûr de vouloir vous déconnecter?",
+
+DANGER_COLOR);
+
+if (confirm == JOptionPane.YES_OPTION) {
+
+dispose();
+
+new ReservationDashboard().setVisible(true);
+
+}
+
+});
+
+
+rightPanel.add(userIcon);
+
+rightPanel.add(userLabel);
+
+rightPanel.add(roleLabel);
+
+rightPanel.add(Box.createHorizontalStrut(20));
+
+rightPanel.add(logoutBtn);
+
+
+header.add(leftPanel, BorderLayout.WEST);
+
+header.add(rightPanel, BorderLayout.EAST);
+
+
+return header;
+
+}
+
+
+private JPanel createSallesPanel() {
+
+JPanel panel = new JPanel(new BorderLayout(10, 15));
+
+panel.setBackground(BACKGROUND_COLOR);
+
+panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+
+// Title panel
+
+JPanel titlePanel = new JPanel(new BorderLayout());
+
+titlePanel.setOpaque(false);
+
+JLabel titleLabel = new JLabel("Gestion des Salles de Reunion");
+
+titleLabel.setFont(TITLE_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+titlePanel.add(titleLabel, BorderLayout.WEST);
+
+
+// Table with modern styling
+
+String[] columns = {"ID", "Nom", "Type", "Capacité", "Équipements", "Disponible"};
+
+sallesTableModel = new DefaultTableModel(columns, 0) {
+
+@Override
+
+public boolean isCellEditable(int row, int column) {
+
+return false;
+
+}
+
+};
+
+sallesTable = createStyledTable(sallesTableModel);
+
+JScrollPane scrollPane = new JScrollPane(sallesTable);
+
+scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+
+scrollPane.getViewport().setBackground(Color.WHITE);
+
+
+// Buttons panel with styled buttons
+
+JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+
+buttonsPanel.setOpaque(false);
+
+
+JButton refreshBtn = createStyledButton("Actualiser", PRIMARY_COLOR, "refresh_ic.png");
+
+JButton reserveBtn = createStyledButton("Reserver", SUCCESS_COLOR, "reserve_ic.png");
+
+JButton viewScheduleBtn = createStyledButton("Planning", PRIMARY_DARK, "calender_ic.png");
+
+
+refreshBtn.addActionListener(e -> loadSalles());
+
+reserveBtn.addActionListener(e -> reserverSalle());
+
+viewScheduleBtn.addActionListener(e -> viewSalleSchedule());
+
+
+buttonsPanel.add(refreshBtn);
+
+buttonsPanel.add(reserveBtn);
+
+buttonsPanel.add(viewScheduleBtn);
+
+
+if ("ADMIN".equals(currentUser.getRole())) {
+
+JButton addBtn = createStyledButton("Ajouter", SUCCESS_COLOR, "add_ic.png");
+
+JButton editBtn = createStyledButton("Modifier", WARNING_COLOR, "edit_ic.png");
+
+JButton deleteBtn = createStyledButton("Supprimer", DANGER_COLOR, "delete_ic.png");
+
+
+addBtn.addActionListener(e -> addSalle());
+
+editBtn.addActionListener(e -> editSalle());
+
+deleteBtn.addActionListener(e -> deleteSalle());
+
+
+buttonsPanel.add(Box.createHorizontalStrut(20));
+
+buttonsPanel.add(addBtn);
+
+buttonsPanel.add(editBtn);
+
+buttonsPanel.add(deleteBtn);
+
+}
+
+
+// Add export button for all users
+JButton exportSallesBtn = createStyledButton("Exporter", SECONDARY_COLOR, "export_ic.png");
+exportSallesBtn.addActionListener(e -> exportTableToCSV(sallesTable, "salles"));
+buttonsPanel.add(Box.createHorizontalStrut(20));
+buttonsPanel.add(exportSallesBtn);
+
+
+// Card panel for table
+
+JPanel cardPanel = new JPanel(new BorderLayout());
+
+cardPanel.setBackground(CARD_COLOR);
+
+cardPanel.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(15, 15, 15, 15)
+
+));
+
+cardPanel.add(scrollPane, BorderLayout.CENTER);
+
+
+JPanel topPanel = new JPanel(new BorderLayout());
+
+topPanel.setOpaque(false);
+
+topPanel.add(titlePanel, BorderLayout.NORTH);
+
+topPanel.add(buttonsPanel, BorderLayout.SOUTH);
+
+
+panel.add(topPanel, BorderLayout.NORTH);
+
+panel.add(cardPanel, BorderLayout.CENTER);
+
+
+return panel;
+
+}
+
+
+// Create styled table with modern look
+
+private JTable createStyledTable(DefaultTableModel model) {
+
+JTable table = new JTable(model);
+
+table.setFont(BODY_FONT);
+
+table.setRowHeight(40);
+
+table.setSelectionBackground(new Color(41, 128, 185, 80));
+
+table.setSelectionForeground(Color.BLACK);
+
+table.setGridColor(new Color(220, 220, 220));
+
+table.setShowGrid(true);
+
+table.setIntercellSpacing(new Dimension(1, 1));
+
+table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+table.setFillsViewportHeight(true);
+
+table.setForeground(Color.BLACK);
+
+table.setBackground(Color.WHITE);
+
+
+// Header styling with custom renderer for proper colors
+
+JTableHeader header = table.getTableHeader();
+
+header.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+header.setPreferredSize(new Dimension(0, 45));
+
+header.setReorderingAllowed(false);
+
+
+// Custom header renderer for proper colors
+
+DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer() {
+
+@Override
+
+public Component getTableCellRendererComponent(JTable table, Object value,
+
+boolean isSelected, boolean hasFocus, int row, int column) {
+
+JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+label.setBackground(SECONDARY_COLOR);
+
+label.setForeground(Color.WHITE);
+
+label.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+label.setHorizontalAlignment(JLabel.CENTER);
+
+label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 1, PRIMARY_DARK));
+
+label.setOpaque(true);
+
+return label;
+
+}
+
+};
+
+header.setDefaultRenderer(headerRenderer);
+
+
+// Custom renderer for alternating rows with BLACK text
+
+DefaultTableCellRenderer cellRenderer = new DefaultTableCellRenderer() {
+
+@Override
+
+public Component getTableCellRendererComponent(JTable table, Object value,
+
+boolean isSelected, boolean hasFocus, int row, int column) {
+
+super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+
+setHorizontalAlignment(JLabel.CENTER);
+
+setFont(BODY_FONT);
+
+
+if (isSelected) {
+
+setBackground(new Color(41, 128, 185, 80));
+
+setForeground(Color.BLACK);
+
+} else {
+
+setBackground(row % 2 == 0 ? Color.WHITE : new Color(245, 245, 245));
+
+setForeground(Color.BLACK);
+
+}
+
+
+return this;
+
+}
+
+};
+
+
+// Apply renderer to all columns
+
+for (int i = 0; i < table.getColumnCount(); i++) {
+
+table.getColumnModel().getColumn(i).setCellRenderer(cellRenderer);
+
+}
+
+
+return table;
+
+}
+
+
+private JPanel createReservationsPanel() {
+
+JPanel panel = new JPanel(new BorderLayout(10, 15));
+
+panel.setBackground(BACKGROUND_COLOR);
+
+panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+
+// Title panel
+
+JPanel titlePanel = new JPanel(new BorderLayout());
+
+titlePanel.setOpaque(false);
+
+JLabel titleLabel = new JLabel("Gestion des Reservations");
+
+titleLabel.setFont(TITLE_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+titlePanel.add(titleLabel, BorderLayout.WEST);
+
+
+// Table with modern styling
+
+String[] columns = {"ID", "Salle", "Date", "Début", "Fin", "Statut", "Description"};
+
+reservationsTableModel = new DefaultTableModel(columns, 0) {
+
+@Override
+
+public boolean isCellEditable(int row, int column) {
+
+return false;
+
+}
+
+};
+
+reservationsTable = createStyledTable(reservationsTableModel);
+
+JScrollPane scrollPane = new JScrollPane(reservationsTable);
+
+scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+
+scrollPane.getViewport().setBackground(Color.WHITE);
+
+
+// Filter panel
+
+JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+
+filterPanel.setOpaque(false);
+
+JCheckBox myReservationsOnly = new JCheckBox("Mes réservations uniquement");
+
+myReservationsOnly.setFont(BODY_FONT);
+
+myReservationsOnly.setOpaque(false);
+
+myReservationsOnly.addActionListener(e -> {
+
+if (myReservationsOnly.isSelected()) {
+
+loadUserReservations();
+
+} else {
+
+loadReservations();
+
+}
+
+});
+
+filterPanel.add(myReservationsOnly);
+
+
+// Buttons panel with styled buttons
+
+JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+
+buttonsPanel.setOpaque(false);
+
+
+JButton refreshBtn = createStyledButton("Actualiser", PRIMARY_COLOR, "refresh_ic.png");
+
+JButton cancelBtn = createStyledButton("Annuler", DANGER_COLOR, "cancel_ic.png");
+
+JButton newReservationBtn = createStyledButton("Nouvelle reservation", SUCCESS_COLOR, "add_ic.png");
+
+
+refreshBtn.addActionListener(e -> loadReservations());
+
+cancelBtn.addActionListener(e -> cancelReservation());
+
+newReservationBtn.addActionListener(e -> createNewReservation());
+
+
+buttonsPanel.add(refreshBtn);
+
+buttonsPanel.add(cancelBtn);
+
+buttonsPanel.add(newReservationBtn);
+
+
+// Add export button
+JButton exportResBtn = createStyledButton("Exporter", SECONDARY_COLOR, "export_ic.png");
+exportResBtn.addActionListener(e -> exportTableToCSV(reservationsTable, "reservations"));
+buttonsPanel.add(Box.createHorizontalStrut(20));
+buttonsPanel.add(exportResBtn);
+
+
+// Card panel for table
+
+JPanel cardPanel = new JPanel(new BorderLayout());
+
+cardPanel.setBackground(CARD_COLOR);
+
+cardPanel.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(15, 15, 15, 15)
+
+));
+
+cardPanel.add(scrollPane, BorderLayout.CENTER);
+
+
+JPanel topPanel = new JPanel(new BorderLayout());
+
+topPanel.setOpaque(false);
+
+topPanel.add(titlePanel, BorderLayout.NORTH);
+
+topPanel.add(filterPanel, BorderLayout.CENTER);
+
+topPanel.add(buttonsPanel, BorderLayout.SOUTH);
+
+
+panel.add(topPanel, BorderLayout.NORTH);
+
+panel.add(cardPanel, BorderLayout.CENTER);
+
+
+return panel;
+
+}
+
+
+private JPanel createUsersPanel() {
+
+JPanel panel = new JPanel(new BorderLayout(10, 15));
+
+panel.setBackground(BACKGROUND_COLOR);
+
+panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+
+// Title panel
+
+JPanel titlePanel = new JPanel(new BorderLayout());
+
+titlePanel.setOpaque(false);
+
+JLabel titleLabel = new JLabel("Gestion des Utilisateurs");
+
+titleLabel.setFont(TITLE_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+titlePanel.add(titleLabel, BorderLayout.WEST);
+
+
+// Table with modern styling
+
+String[] columns = {"ID", "Nom", "Prénom", "Email", "Rôle"};
+
+usersTableModel = new DefaultTableModel(columns, 0) {
+
+@Override
+
+public boolean isCellEditable(int row, int column) {
+
+return false;
+
+}
+
+};
+
+usersTable = createStyledTable(usersTableModel);
+
+JScrollPane scrollPane = new JScrollPane(usersTable);
+
+scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+
+scrollPane.getViewport().setBackground(Color.WHITE);
+
+
+// Buttons panel with styled buttons
+
+JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+
+buttonsPanel.setOpaque(false);
+
+
+JButton refreshBtn = createStyledButton("Actualiser", PRIMARY_COLOR, "refresh_ic.png");
+
+JButton addBtn = createStyledButton("Ajouter utilisateur", SUCCESS_COLOR, "add-user_ic.png");
+
+JButton editBtn = createStyledButton("Modifier", WARNING_COLOR, "user-edit_ic.png");
+
+JButton deleteBtn = createStyledButton("Supprimer", DANGER_COLOR, "remove-user_ic.png");
+
+
+refreshBtn.addActionListener(e -> loadUsers());
+
+addBtn.addActionListener(e -> addUser());
+
+editBtn.addActionListener(e -> editUser());
+
+deleteBtn.addActionListener(e -> deleteUser());
+
+
+buttonsPanel.add(refreshBtn);
+
+buttonsPanel.add(addBtn);
+
+buttonsPanel.add(editBtn);
+
+buttonsPanel.add(deleteBtn);
+
+
+// Add export button
+JButton exportUsersBtn = createStyledButton("Exporter", SECONDARY_COLOR, "export_ic.png");
+exportUsersBtn.addActionListener(e -> exportTableToCSV(usersTable, "utilisateurs"));
+buttonsPanel.add(Box.createHorizontalStrut(20));
+buttonsPanel.add(exportUsersBtn);
+
+
+// Card panel for table
+
+JPanel cardPanel = new JPanel(new BorderLayout());
+
+cardPanel.setBackground(CARD_COLOR);
+
+cardPanel.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(15, 15, 15, 15)
+
+));
+
+cardPanel.add(scrollPane, BorderLayout.CENTER);
+
+
+JPanel topPanel = new JPanel(new BorderLayout());
+
+topPanel.setOpaque(false);
+
+topPanel.add(titlePanel, BorderLayout.NORTH);
+
+topPanel.add(buttonsPanel, BorderLayout.SOUTH);
+
+
+panel.add(topPanel, BorderLayout.NORTH);
+
+panel.add(cardPanel, BorderLayout.CENTER);
+
+
+return panel;
+
+}
+
+
+private void editUser() {
+
+int selectedRow = usersTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner un utilisateur", WARNING_COLOR);
+
+return;
+
+}
+
+
+int userId = (int) usersTableModel.getValueAt(selectedRow, 0);
+
+Utilisateur user = utilisateurDAO.trouverParId(userId);
+
+
+if (user == null) {
+
+showStyledMessage("Erreur", "Utilisateur non trouvé", DANGER_COLOR);
+
+return;
+
+}
+
+
+JPanel panel = new JPanel(new GridLayout(5, 2, 10, 10));
+
+panel.setBorder(new EmptyBorder(10, 10, 10, 10));
+
+
+JTextField nomField = new JTextField(user.getNom());
+
+JTextField prenomField = new JTextField(user.getPrenom());
+
+JTextField emailField = new JTextField(user.getEmail());
+
+JPasswordField passField = new JPasswordField();
+
+JComboBox<String> roleCombo = new JComboBox<>(new String[]{"USER", "ADMIN"});
+
+roleCombo.setSelectedItem(user.getRole());
+
+
+panel.add(new JLabel("Nom:"));
+
+panel.add(nomField);
+
+panel.add(new JLabel("Prénom:"));
+
+panel.add(prenomField);
+
+panel.add(new JLabel("Email:"));
+
+panel.add(emailField);
+
+panel.add(new JLabel("Nouveau mot de passe (laisser vide pour garder):"));
+
+panel.add(passField);
+
+panel.add(new JLabel("Rôle:"));
+
+panel.add(roleCombo);
+
+
+int result = JOptionPane.showConfirmDialog(this, panel, "Modifier utilisateur",
+
+JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+
+if (result == JOptionPane.OK_OPTION) {
+
+user.setNom(nomField.getText());
+
+user.setPrenom(prenomField.getText());
+
+user.setEmail(emailField.getText());
+
+String newPass = new String(passField.getPassword());
+
+if (!newPass.isEmpty()) {
+
+user.setMotDePasse(newPass);
+
+}
+
+user.setRole((String) roleCombo.getSelectedItem());
+
+
+if (utilisateurDAO.mettreAJour(user)) {
+
+showStyledMessage("Succes", "Utilisateur modifie avec succes!", SUCCESS_COLOR);
+
+loadUsers();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la modification", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private JPanel createAdminPanel() {
+
+JPanel panel = new JPanel(new BorderLayout(15, 15));
+
+panel.setBackground(BACKGROUND_COLOR);
+
+panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+
+// Title panel
+
+JPanel titlePanel = new JPanel(new BorderLayout());
+
+titlePanel.setOpaque(false);
+
+JLabel titleLabel = new JLabel("Panneau d'Administration");
+
+titleLabel.setFont(TITLE_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+titlePanel.add(titleLabel, BorderLayout.WEST);
+
+
+// Cards container
+
+JPanel cardsContainer = new JPanel(new GridLayout(2, 2, 20, 20));
+
+cardsContainer.setOpaque(false);
+
+
+// Statistics card 1 - Overview
+
+int totalSalles = salleDAO.trouverToutes().size();
+
+int totalReservations = reservationDAO.trouverToutes().size();
+
+int totalUsers = utilisateurDAO.trouverTous().size();
+
+
+JPanel statsPanel1 = createModernStatCard("#", "Vue d'ensemble", PRIMARY_COLOR,
+
+new String[]{"Total Salles", "Total Réservations", "Total Utilisateurs"},
+
+new String[]{String.valueOf(totalSalles), String.valueOf(totalReservations), String.valueOf(totalUsers)});
+
+
+// Statistics card 2 - Rooms by type
+
+int petites = salleDAO.trouverParType("PETITE").size();
+
+int moyennes = salleDAO.trouverParType("MOYENNE").size();
+
+int grandes = salleDAO.trouverParType("GRANDE").size();
+
+
+JPanel statsPanel2 = createModernStatCard("S", "Salles par Type", SUCCESS_COLOR,
+
+new String[]{"Petites (2-4 pers.)", "Moyennes (5-10 pers.)", "Grandes (10+ pers.)"},
+
+new String[]{String.valueOf(petites), String.valueOf(moyennes), String.valueOf(grandes)});
+
+
+// Actions panel
+
+JPanel actionsPanel = createModernActionCard();
+
+
+// System info panel
+
+JPanel infoPanel = createModernInfoCard();
+
+
+cardsContainer.add(statsPanel1);
+
+cardsContainer.add(statsPanel2);
+
+cardsContainer.add(actionsPanel);
+
+cardsContainer.add(infoPanel);
+
+
+panel.add(titlePanel, BorderLayout.NORTH);
+
+panel.add(cardsContainer, BorderLayout.CENTER);
+
+
+return panel;
+
+}
+
+
+private JPanel createModernStatCard(String icon, String title, Color accentColor, String[] labels, String[] values) {
+
+JPanel card = new JPanel(new BorderLayout());
+
+card.setBackground(CARD_COLOR);
+
+card.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(20, 20, 20, 20)
+
+));
+
+
+// Header with icon and title
+
+JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+
+header.setOpaque(false);
+
+
+JLabel iconLabel = new JLabel(icon);
+
+iconLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+
+iconLabel.setForeground(accentColor);
+
+
+JLabel titleLabel = new JLabel(title);
+
+titleLabel.setFont(HEADER_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+
+header.add(iconLabel);
+
+header.add(titleLabel);
+
+
+// Accent bar
+
+JPanel accentBar = new JPanel();
+
+accentBar.setBackground(accentColor);
+
+accentBar.setPreferredSize(new Dimension(0, 3));
+
+
+// Content with stats
+
+JPanel content = new JPanel();
+
+content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+
+content.setOpaque(false);
+
+content.setBorder(new EmptyBorder(15, 5, 0, 5));
+
+
+for (int i = 0; i < labels.length; i++) {
+
+JPanel row = new JPanel(new BorderLayout());
+
+row.setOpaque(false);
+
+row.setBorder(new EmptyBorder(8, 0, 8, 0));
+
+
+JLabel labelText = new JLabel(labels[i]);
+
+labelText.setFont(BODY_FONT);
+
+labelText.setForeground(TEXT_SECONDARY);
+
+
+JLabel valueText = new JLabel(values[i]);
+
+valueText.setFont(new Font("Segoe UI", Font.BOLD, 18));
+
+valueText.setForeground(accentColor);
+
+
+row.add(labelText, BorderLayout.WEST);
+
+row.add(valueText, BorderLayout.EAST);
+
+
+content.add(row);
+
+
+if (i < labels.length - 1) {
+
+JSeparator sep = new JSeparator();
+
+sep.setForeground(new Color(236, 240, 241));
+
+content.add(sep);
+
+}
+
+}
+
+
+JPanel topSection = new JPanel(new BorderLayout());
+
+topSection.setOpaque(false);
+
+topSection.add(header, BorderLayout.CENTER);
+
+topSection.add(accentBar, BorderLayout.SOUTH);
+
+
+card.add(topSection, BorderLayout.NORTH);
+
+card.add(content, BorderLayout.CENTER);
+
+
+return card;
+
+}
+
+
+private JPanel createModernActionCard() {
+
+JPanel card = new JPanel(new BorderLayout());
+
+card.setBackground(CARD_COLOR);
+
+card.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(20, 20, 20, 20)
+
+));
+
+
+// Header
+
+JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+
+header.setOpaque(false);
+
+
+JLabel iconLabel = new JLabel(">");
+
+iconLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+
+iconLabel.setForeground(WARNING_COLOR);
+
+
+JLabel titleLabel = new JLabel("Actions Rapides");
+
+titleLabel.setFont(HEADER_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+
+header.add(iconLabel);
+
+header.add(titleLabel);
+
+
+// Accent bar
+
+JPanel accentBar = new JPanel();
+
+accentBar.setBackground(WARNING_COLOR);
+
+accentBar.setPreferredSize(new Dimension(0, 3));
+
+
+// Actions buttons
+
+JPanel actionsContent = new JPanel();
+
+actionsContent.setLayout(new BoxLayout(actionsContent, BoxLayout.Y_AXIS));
+
+actionsContent.setOpaque(false);
+
+actionsContent.setBorder(new EmptyBorder(20, 0, 0, 0));
+
+
+JButton refreshDataBtn = createStyledButton("Rafraichir toutes les donnees", PRIMARY_COLOR, "refresh_ic.png");
+
+refreshDataBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+
+refreshDataBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+refreshDataBtn.addActionListener(e -> {
+
+loadData();
+
+showStyledMessage("Succes", "Donnees actualisees!", SUCCESS_COLOR);
+
+});
+
+
+JButton exportBtn = createStyledButton("Exporter les statistiques", SUCCESS_COLOR, "stats_ic.png");
+
+exportBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+
+exportBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+exportBtn.addActionListener(e -> exportStatistics());
+
+
+JButton backupBtn = createStyledButton("Sauvegarder la base de donnees", SECONDARY_COLOR, "backup_ic.png");
+
+backupBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+
+backupBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+backupBtn.addActionListener(e -> backupDatabase());
+
+
+actionsContent.add(refreshDataBtn);
+
+actionsContent.add(Box.createVerticalStrut(10));
+
+actionsContent.add(exportBtn);
+
+actionsContent.add(Box.createVerticalStrut(10));
+
+actionsContent.add(backupBtn);
+
+
+JPanel topSection = new JPanel(new BorderLayout());
+
+topSection.setOpaque(false);
+
+topSection.add(header, BorderLayout.CENTER);
+
+topSection.add(accentBar, BorderLayout.SOUTH);
+
+
+card.add(topSection, BorderLayout.NORTH);
+
+card.add(actionsContent, BorderLayout.CENTER);
+
+
+return card;
+
+}
+
+
+private JPanel createModernInfoCard() {
+
+JPanel card = new JPanel(new BorderLayout());
+
+card.setBackground(CARD_COLOR);
+
+card.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(20, 20, 20, 20)
+
+));
+
+
+// Header
+
+JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+
+header.setOpaque(false);
+
+
+JLabel iconLabel = new JLabel("i");
+
+iconLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+
+iconLabel.setForeground(DANGER_COLOR);
+
+
+JLabel titleLabel = new JLabel("Services Système");
+
+titleLabel.setFont(HEADER_FONT);
+
+titleLabel.setForeground(TEXT_PRIMARY);
+
+
+header.add(iconLabel);
+
+header.add(titleLabel);
+
+
+// Accent bar
+
+JPanel accentBar = new JPanel();
+
+accentBar.setBackground(DANGER_COLOR);
+
+accentBar.setPreferredSize(new Dimension(0, 3));
+
+
+// Info content
+
+JPanel infoContent = new JPanel();
+
+infoContent.setLayout(new BoxLayout(infoContent, BoxLayout.Y_AXIS));
+
+infoContent.setOpaque(false);
+
+infoContent.setBorder(new EmptyBorder(15, 5, 0, 5));
+
+
+String[][] services = {
+
+{"REST API", "http://localhost:8080/api/"},
+
+{"SOAP", "http://localhost:8081/reservation?wsdl"},
+
+{"RMI", "localhost:1099"},
+
+{"Socket", "localhost:9999"}
+
+};
+
+
+for (int i = 0; i < services.length; i++) {
+
+JPanel row = new JPanel(new BorderLayout());
+
+row.setOpaque(false);
+
+row.setBorder(new EmptyBorder(6, 0, 6, 0));
+
+
+JLabel serviceLabel = new JLabel(services[i][0]);
+
+serviceLabel.setFont(BODY_FONT);
+
+serviceLabel.setForeground(TEXT_PRIMARY);
+
+
+JLabel urlLabel = new JLabel(services[i][1]);
+
+urlLabel.setFont(new Font("Consolas", Font.PLAIN, 11));
+
+urlLabel.setForeground(PRIMARY_COLOR);
+
+
+row.add(serviceLabel, BorderLayout.WEST);
+
+row.add(urlLabel, BorderLayout.EAST);
+
+
+infoContent.add(row);
+
+
+if (i < services.length - 1) {
+
+JSeparator sep = new JSeparator();
+
+sep.setForeground(new Color(236, 240, 241));
+
+infoContent.add(sep);
+
+}
+
+}
+
+
+JPanel topSection = new JPanel(new BorderLayout());
+
+topSection.setOpaque(false);
+
+topSection.add(header, BorderLayout.CENTER);
+
+topSection.add(accentBar, BorderLayout.SOUTH);
+
+
+card.add(topSection, BorderLayout.NORTH);
+
+card.add(infoContent, BorderLayout.CENTER);
+
+
+return card;
+
+}
+
+
+private JPanel createStatCard(String title, String content) {
+
+JPanel panel = new JPanel(new BorderLayout());
+
+panel.setBorder(BorderFactory.createTitledBorder(title));
+
+JTextArea textArea = new JTextArea(content);
+
+textArea.setEditable(false);
+
+textArea.setBackground(panel.getBackground());
+
+panel.add(textArea, BorderLayout.CENTER);
+
+return panel;
+
+}
+
+
+// Data loading methods
+
+private void loadData() {
+
+loadSalles();
+
+loadReservations();
+
+if ("ADMIN".equals(currentUser.getRole())) {
+
+loadUsers();
+
+}
+
+}
+
+
+private void loadSalles() {
+
+sallesTableModel.setRowCount(0);
+
+List<Salle> salles = salleDAO.trouverToutes();
+
+for (Salle s : salles) {
+
+sallesTableModel.addRow(new Object[]{
+
+s.getId(), s.getNom(), s.getType(), s.getCapacite(),
+
+s.getEquipements(), s.isDisponible() ? "✅ Oui" : "❌ Non"
+
+});
+
+}
+
+}
+
+
+private void loadReservations() {
+
+reservationsTableModel.setRowCount(0);
+
+List<Reservation> reservations = reservationDAO.trouverToutes();
+
+for (Reservation r : reservations) {
+
+Salle salle = salleDAO.trouverParId(r.getSalleId());
+
+reservationsTableModel.addRow(new Object[]{
+
+r.getId(),
+
+salle != null ? salle.getNom() : "N/A",
+
+r.getDateReservation(),
+
+r.getHeureDebut(),
+
+r.getHeureFin(),
+
+r.getStatut(),
+
+r.getDescription()
+
+});
+
+}
+
+}
+
+
+private void loadUserReservations() {
+
+reservationsTableModel.setRowCount(0);
+
+List<Reservation> reservations = reservationDAO.trouverParUtilisateur(currentUser.getId());
+
+for (Reservation r : reservations) {
+
+Salle salle = salleDAO.trouverParId(r.getSalleId());
+
+reservationsTableModel.addRow(new Object[]{
+
+r.getId(),
+
+salle != null ? salle.getNom() : "N/A",
+
+r.getDateReservation(),
+
+r.getHeureDebut(),
+
+r.getHeureFin(),
+
+r.getStatut(),
+
+r.getDescription()
+
+});
+
+}
+
+}
+
+
+private void loadUsers() {
+
+if (usersTableModel == null) return;
+
+usersTableModel.setRowCount(0);
+
+List<Utilisateur> users = utilisateurDAO.trouverTous();
+
+for (Utilisateur u : users) {
+
+usersTableModel.addRow(new Object[]{
+
+u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getRole()
+
+});
+
+}
+
+}
+
+
+// Action methods
+
+private void reserverSalle() {
+
+int selectedRow = sallesTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner une salle", WARNING_COLOR);
+
+return;
+
+}
+
+
+int salleId = (int) sallesTableModel.getValueAt(selectedRow, 0);
+
+String salleName = (String) sallesTableModel.getValueAt(selectedRow, 1);
+
+
+showReservationDialog(salleId, salleName);
+
+}
+
+
+private void createNewReservation() {
+
+// Show styled room selection dialog
+List<Salle> salles = salleDAO.trouverToutes();
+
+if (salles.isEmpty()) {
+    showStyledMessage("Information", "Aucune salle disponible", WARNING_COLOR);
+    return;
+}
+
+// Create styled dialog
+JDialog selectDialog = new JDialog(this, "Nouvelle réservation", true);
+selectDialog.setSize(450, 350);
+selectDialog.setLocationRelativeTo(this);
+selectDialog.setResizable(false);
+
+JPanel mainPanel = new JPanel(new BorderLayout());
+mainPanel.setBackground(CARD_COLOR);
+
+// Header
+JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+headerPanel.setBackground(PRIMARY_COLOR);
+headerPanel.add(new JLabel(loadIcon("reserve_ic.png", 24, 24)));
+JLabel headerLabel = new JLabel("Choisir une salle");
+headerLabel.setFont(HEADER_FONT);
+headerLabel.setForeground(Color.WHITE);
+headerPanel.add(headerLabel);
+
+// Content panel
+JPanel contentPanel = new JPanel(new BorderLayout(10, 10));
+contentPanel.setBackground(CARD_COLOR);
+contentPanel.setBorder(new EmptyBorder(20, 25, 15, 25));
+
+JLabel instructionLabel = new JLabel("Sélectionnez la salle à réserver:");
+instructionLabel.setFont(BODY_FONT);
+instructionLabel.setForeground(TEXT_PRIMARY);
+instructionLabel.setIcon(loadIcon("booking_ic.png", 16, 16));
+
+// Create styled list of rooms
+DefaultListModel<String> listModel = new DefaultListModel<>();
+for (Salle s : salles) {
+    String item = s.getId() + " - " + s.getNom() + " (" + s.getType() + ", " + s.getCapacite() + " pers.)";
+    listModel.addElement(item);
+}
+
+JList<String> salleList = new JList<>(listModel);
+salleList.setFont(BODY_FONT);
+salleList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+salleList.setSelectedIndex(0);
+salleList.setFixedCellHeight(35);
+salleList.setSelectionBackground(PRIMARY_COLOR);
+salleList.setSelectionForeground(Color.WHITE);
+salleList.setBorder(new EmptyBorder(5, 10, 5, 10));
+
+JScrollPane scrollPane = new JScrollPane(salleList);
+scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+scrollPane.setPreferredSize(new Dimension(380, 150));
+
+contentPanel.add(instructionLabel, BorderLayout.NORTH);
+contentPanel.add(scrollPane, BorderLayout.CENTER);
+
+// Button panel
+JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+buttonPanel.setBackground(CARD_COLOR);
+buttonPanel.setBorder(new EmptyBorder(15, 0, 20, 0));
+
+final int[] selectedSalleId = {-1};
+
+JButton selectBtn = createStyledButton("Sélectionner", SUCCESS_COLOR, "reserve_ic.png");
+selectBtn.setPreferredSize(new Dimension(140, 38));
+selectBtn.addActionListener(e -> {
+    if (salleList.getSelectedValue() != null) {
+        String selected = salleList.getSelectedValue();
+        selectedSalleId[0] = Integer.parseInt(selected.split(" - ")[0]);
+        selectDialog.dispose();
+    }
+});
+
+JButton cancelBtn = createStyledButton("Annuler", SECONDARY_COLOR, "cancel_ic.png");
+cancelBtn.setPreferredSize(new Dimension(140, 38));
+cancelBtn.addActionListener(e -> selectDialog.dispose());
+
+// Double click to select
+salleList.addMouseListener(new MouseAdapter() {
+    @Override
+    public void mouseClicked(MouseEvent e) {
+        if (e.getClickCount() == 2) {
+            selectBtn.doClick();
+        }
+    }
+});
+
+buttonPanel.add(selectBtn);
+buttonPanel.add(cancelBtn);
+
+mainPanel.add(headerPanel, BorderLayout.NORTH);
+mainPanel.add(contentPanel, BorderLayout.CENTER);
+mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+selectDialog.setContentPane(mainPanel);
+selectDialog.setVisible(true);
+
+// After dialog closes, check if a room was selected
+if (selectedSalleId[0] != -1) {
+    Salle salle = salleDAO.trouverParId(selectedSalleId[0]);
+    showReservationDialog(selectedSalleId[0], salle.getNom());
+}
+
+}
+
+
+private void showReservationDialog(int salleId, String salleName) {
+
+// Create modern styled dialog panel
+
+JPanel mainPanel = new JPanel(new BorderLayout(10, 15));
+
+mainPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+mainPanel.setBackground(CARD_COLOR);
+
+
+// Header
+
+JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+headerPanel.setBackground(PRIMARY_COLOR);
+
+headerPanel.setBorder(new EmptyBorder(10, 15, 10, 15));
+
+headerPanel.add(new JLabel(loadIcon("calender_ic.png", 20, 20)));
+
+JLabel headerLabel = new JLabel("Nouvelle Reservation - " + salleName);
+
+headerLabel.setFont(HEADER_FONT);
+
+headerLabel.setForeground(Color.WHITE);
+
+headerPanel.add(headerLabel);
+
+
+// Form panel
+
+JPanel formPanel = new JPanel(new GridBagLayout());
+
+formPanel.setOpaque(false);
+
+GridBagConstraints gbc = new GridBagConstraints();
+
+gbc.fill = GridBagConstraints.HORIZONTAL;
+
+gbc.insets = new Insets(8, 5, 8, 5);
+
+
+JTextField dateField = new JTextField(new SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date()), 15);
+
+JTextField debutField = new JTextField("09:00", 15);
+
+JTextField finField = new JTextField("10:00", 15);
+
+JTextField descField = new JTextField(15);
+
+
+// Style the text fields
+
+JTextField[] fields = {dateField, debutField, finField, descField};
+
+for (JTextField field : fields) {
+
+field.setFont(BODY_FONT);
+
+field.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+}
+
+
+// Labels
+
+String[] labelTexts = {"Salle:", "Date (yyyy-MM-dd):", "Heure debut (HH:mm):", "Heure fin (HH:mm):", "Description:"};
+
+JLabel salleValueLabel = new JLabel(salleName);
+
+salleValueLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+salleValueLabel.setForeground(PRIMARY_COLOR);
+
+
+gbc.gridy = 0;
+
+gbc.gridx = 0;
+
+gbc.anchor = GridBagConstraints.WEST;
+
+JLabel salleLabel = new JLabel(labelTexts[0]);
+
+salleLabel.setFont(BODY_FONT);
+
+formPanel.add(salleLabel, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(salleValueLabel, gbc);
+
+
+gbc.gridy = 1;
+
+gbc.gridx = 0;
+
+JLabel dateLabel = new JLabel(labelTexts[1]);
+
+dateLabel.setFont(BODY_FONT);
+
+formPanel.add(dateLabel, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(dateField, gbc);
+
+
+gbc.gridy = 2;
+
+gbc.gridx = 0;
+
+JLabel debutLabel = new JLabel(labelTexts[2]);
+
+debutLabel.setFont(BODY_FONT);
+
+formPanel.add(debutLabel, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(debutField, gbc);
+
+
+gbc.gridy = 3;
+
+gbc.gridx = 0;
+
+JLabel finLabel = new JLabel(labelTexts[3]);
+
+finLabel.setFont(BODY_FONT);
+
+formPanel.add(finLabel, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(finField, gbc);
+
+
+gbc.gridy = 4;
+
+gbc.gridx = 0;
+
+JLabel descLabel = new JLabel(labelTexts[4]);
+
+descLabel.setFont(BODY_FONT);
+
+formPanel.add(descLabel, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(descField, gbc);
+
+
+mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+mainPanel.add(formPanel, BorderLayout.CENTER);
+
+
+int result = JOptionPane.showConfirmDialog(this, mainPanel, "Nouvelle réservation",
+
+JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+
+if (result == JOptionPane.OK_OPTION) {
+
+try {
+
+Reservation reservation = new Reservation();
+
+reservation.setSalleId(salleId);
+
+reservation.setUtilisateurId(currentUser.getId());
+
+reservation.setDateReservation(Date.valueOf(dateField.getText()));
+
+reservation.setHeureDebut(Time.valueOf(debutField.getText() + ":00"));
+
+reservation.setHeureFin(Time.valueOf(finField.getText() + ":00"));
+
+reservation.setStatut("CONFIRMEE");
+
+reservation.setDescription(descField.getText());
+
+
+if (reservationDAO.hasConflict(reservation)) {
+
+showStyledMessage("Erreur", "Conflit de réservation! Ce créneau n'est pas disponible.", DANGER_COLOR);
+
+return;
+
+}
+
+
+if (reservationDAO.creer(reservation)) {
+
+showStyledMessage("Succes", "Réservation créée avec succès!", SUCCESS_COLOR);
+
+loadReservations();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la création", DANGER_COLOR);
+
+}
+
+} catch (Exception e) {
+
+showStyledMessage("Erreur", "Erreur: " + e.getMessage(), DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private void cancelReservation() {
+
+int selectedRow = reservationsTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner une réservation", WARNING_COLOR);
+
+return;
+
+}
+
+
+int resId = (int) reservationsTableModel.getValueAt(selectedRow, 0);
+
+String status = (String) reservationsTableModel.getValueAt(selectedRow, 5);
+
+
+if ("ANNULEE".equals(status)) {
+
+showStyledMessage("Information", "Cette réservation est déjà annulée", PRIMARY_COLOR);
+
+return;
+
+}
+
+
+int confirm = showStyledConfirmDialog("Confirmation",
+
+"Êtes-vous sûr de vouloir annuler cette réservation?",
+
+WARNING_COLOR);
+
+
+if (confirm == JOptionPane.YES_OPTION) {
+
+if (reservationDAO.annuler(resId)) {
+
+showStyledMessage("Succes", "Réservation annulée", SUCCESS_COLOR);
+
+loadReservations();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de l'annulation", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private void viewSalleSchedule() {
+
+int selectedRow = sallesTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner une salle", WARNING_COLOR);
+
+return;
+
+}
+
+
+int salleId = (int) sallesTableModel.getValueAt(selectedRow, 0);
+
+String salleName = (String) sallesTableModel.getValueAt(selectedRow, 1);
+
+
+List<Reservation> reservations = reservationDAO.trouverParSalle(salleId);
+
+
+// Create modern dialog
+
+JPanel dialogPanel = new JPanel(new BorderLayout());
+
+dialogPanel.setBackground(CARD_COLOR);
+
+
+// Header
+
+JPanel headerPanel = new JPanel(new BorderLayout());
+
+headerPanel.setBackground(PRIMARY_COLOR);
+
+headerPanel.setBorder(new EmptyBorder(15, 20, 15, 20));
+
+
+JLabel headerLabel = new JLabel("Planning: " + salleName);
+
+headerLabel.setFont(HEADER_FONT);
+
+headerLabel.setForeground(Color.WHITE);
+
+headerPanel.add(headerLabel, BorderLayout.WEST);
+
+
+// Content
+
+JPanel contentPanel = new JPanel();
+
+contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+
+contentPanel.setBackground(CARD_COLOR);
+
+contentPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+
+if (reservations.isEmpty()) {
+
+JLabel emptyLabel = new JLabel("Aucune reservation pour cette salle.");
+
+emptyLabel.setFont(BODY_FONT);
+
+emptyLabel.setForeground(TEXT_SECONDARY);
+
+emptyLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+contentPanel.add(emptyLabel);
+
+} else {
+
+for (Reservation r : reservations) {
+
+if (!"ANNULEE".equals(r.getStatut())) {
+
+JPanel resCard = new JPanel(new BorderLayout());
+
+resCard.setBackground(new Color(248, 249, 250));
+
+resCard.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(12, 15, 12, 15)
+
+));
+
+resCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+
+resCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+
+JPanel leftInfo = new JPanel();
+
+leftInfo.setLayout(new BoxLayout(leftInfo, BoxLayout.Y_AXIS));
+
+leftInfo.setOpaque(false);
+
+
+JLabel dateLabel = new JLabel("Date: " + r.getDateReservation().toString());
+
+dateLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+dateLabel.setForeground(TEXT_PRIMARY);
+
+
+JLabel timeLabel = new JLabel("Heure: " + r.getHeureDebut() + " - " + r.getHeureFin());
+
+timeLabel.setFont(BODY_FONT);
+
+timeLabel.setForeground(PRIMARY_COLOR);
+
+
+leftInfo.add(dateLabel);
+
+leftInfo.add(Box.createVerticalStrut(4));
+
+leftInfo.add(timeLabel);
+
+
+JLabel descLabel = new JLabel(r.getDescription() != null ? r.getDescription() : "");
+
+descLabel.setFont(BODY_FONT);
+
+descLabel.setForeground(TEXT_SECONDARY);
+
+
+resCard.add(leftInfo, BorderLayout.WEST);
+
+resCard.add(descLabel, BorderLayout.EAST);
+
+
+contentPanel.add(resCard);
+
+contentPanel.add(Box.createVerticalStrut(10));
+
+}
+
+}
+
+}
+
+
+JScrollPane scrollPane = new JScrollPane(contentPanel);
+
+scrollPane.setBorder(null);
+
+scrollPane.setPreferredSize(new Dimension(450, 350));
+
+scrollPane.getViewport().setBackground(CARD_COLOR);
+
+
+dialogPanel.add(headerPanel, BorderLayout.NORTH);
+
+dialogPanel.add(scrollPane, BorderLayout.CENTER);
+
+
+JOptionPane.showMessageDialog(this, dialogPanel, "Planning",
+
+JOptionPane.PLAIN_MESSAGE);
+
+}
+
+
+private void addSalle() {
+
+// Create modern styled dialog panel
+
+JPanel mainPanel = new JPanel(new BorderLayout(10, 15));
+
+mainPanel.setBorder(new EmptyBorder(0, 0, 15, 0));
+
+mainPanel.setBackground(CARD_COLOR);
+
+
+// Header
+
+JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+headerPanel.setBackground(SUCCESS_COLOR);
+
+headerPanel.setBorder(new EmptyBorder(10, 15, 10, 15));
+
+JLabel headerLabel = new JLabel("Nouvelle Salle");
+
+headerLabel.setFont(HEADER_FONT);
+
+headerLabel.setForeground(Color.WHITE);
+
+headerPanel.add(headerLabel);
+
+
+// Form panel
+
+JPanel formPanel = new JPanel(new GridBagLayout());
+
+formPanel.setOpaque(false);
+
+formPanel.setBorder(new EmptyBorder(15, 15, 5, 15));
+
+GridBagConstraints gbc = new GridBagConstraints();
+
+gbc.fill = GridBagConstraints.HORIZONTAL;
+
+gbc.insets = new Insets(8, 5, 8, 5);
+
+
+JTextField nomField = new JTextField(15);
+
+JComboBox<String> typeCombo = new JComboBox<>(new String[]{"PETITE", "MOYENNE", "GRANDE"});
+
+JSpinner capaciteSpinner = new JSpinner(new SpinnerNumberModel(6, 1, 100, 1));
+
+JTextField equipField = new JTextField("tableau_blanc,projecteur", 15);
+
+
+// Style the text fields
+
+nomField.setFont(BODY_FONT);
+
+nomField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+equipField.setFont(BODY_FONT);
+
+equipField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+typeCombo.setFont(BODY_FONT);
+
+capaciteSpinner.setFont(BODY_FONT);
+
+
+// Labels
+
+String[] labelTexts = {"Nom:", "Type:", "Capacite:", "Equipements:"};
+
+JComponent[] inputs = {nomField, typeCombo, capaciteSpinner, equipField};
+
+
+for (int i = 0; i < labelTexts.length; i++) {
+
+gbc.gridy = i;
+
+gbc.gridx = 0;
+
+gbc.anchor = GridBagConstraints.WEST;
+
+JLabel label = new JLabel(labelTexts[i]);
+
+label.setFont(BODY_FONT);
+
+formPanel.add(label, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(inputs[i], gbc);
+
+}
+
+
+mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+mainPanel.add(formPanel, BorderLayout.CENTER);
+
+
+int result = JOptionPane.showConfirmDialog(this, mainPanel, "Nouvelle salle",
+
+JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+
+if (result == JOptionPane.OK_OPTION) {
+
+Salle salle = new Salle();
+
+salle.setNom(nomField.getText());
+
+salle.setType((String) typeCombo.getSelectedItem());
+
+salle.setCapacite((int) capaciteSpinner.getValue());
+
+salle.setEquipements(equipField.getText());
+
+salle.setDisponible(true);
+
+
+if (salleDAO.creer(salle)) {
+
+showStyledMessage("Succes", "Salle creee avec succes!", SUCCESS_COLOR);
+
+loadSalles();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la création", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private void editSalle() {
+
+int selectedRow = sallesTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner une salle", WARNING_COLOR);
+
+return;
+
+}
+
+
+int salleId = (int) sallesTableModel.getValueAt(selectedRow, 0);
+
+Salle salle = salleDAO.trouverParId(salleId);
+
+
+// Create modern styled dialog panel
+
+JPanel mainPanel = new JPanel(new BorderLayout(10, 15));
+
+mainPanel.setBorder(new EmptyBorder(0, 0, 15, 0));
+
+mainPanel.setBackground(CARD_COLOR);
+
+
+// Header
+
+JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+headerPanel.setBackground(WARNING_COLOR);
+
+headerPanel.setBorder(new EmptyBorder(10, 15, 10, 15));
+
+JLabel headerLabel = new JLabel("Modifier Salle: " + salle.getNom());
+
+headerLabel.setFont(HEADER_FONT);
+
+headerLabel.setForeground(Color.WHITE);
+
+headerPanel.add(headerLabel);
+
+
+// Form panel
+
+JPanel formPanel = new JPanel(new GridBagLayout());
+
+formPanel.setOpaque(false);
+
+formPanel.setBorder(new EmptyBorder(15, 15, 5, 15));
+
+GridBagConstraints gbc = new GridBagConstraints();
+
+gbc.fill = GridBagConstraints.HORIZONTAL;
+
+gbc.insets = new Insets(8, 5, 8, 5);
+
+
+JTextField nomField = new JTextField(salle.getNom(), 15);
+
+JComboBox<String> typeCombo = new JComboBox<>(new String[]{"PETITE", "MOYENNE", "GRANDE"});
+
+typeCombo.setSelectedItem(salle.getType());
+
+JSpinner capaciteSpinner = new JSpinner(new SpinnerNumberModel(salle.getCapacite(), 1, 100, 1));
+
+JTextField equipField = new JTextField(salle.getEquipements(), 15);
+
+JCheckBox dispoCheck = new JCheckBox("Disponible", salle.isDisponible());
+
+dispoCheck.setFont(BODY_FONT);
+
+dispoCheck.setOpaque(false);
+
+
+// Style the text fields
+
+nomField.setFont(BODY_FONT);
+
+nomField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+equipField.setFont(BODY_FONT);
+
+equipField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+typeCombo.setFont(BODY_FONT);
+
+capaciteSpinner.setFont(BODY_FONT);
+
+
+// Labels
+
+String[] labelTexts = {"Nom:", "Type:", "Capacite:", "Equipements:", "Statut:"};
+
+JComponent[] inputs = {nomField, typeCombo, capaciteSpinner, equipField, dispoCheck};
+
+
+for (int i = 0; i < labelTexts.length; i++) {
+
+gbc.gridy = i;
+
+gbc.gridx = 0;
+
+gbc.anchor = GridBagConstraints.WEST;
+
+JLabel label = new JLabel(labelTexts[i]);
+
+label.setFont(BODY_FONT);
+
+formPanel.add(label, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(inputs[i], gbc);
+
+}
+
+
+mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+mainPanel.add(formPanel, BorderLayout.CENTER);
+
+
+int result = JOptionPane.showConfirmDialog(this, mainPanel, "Modifier salle",
+
+JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+
+if (result == JOptionPane.OK_OPTION) {
+
+salle.setNom(nomField.getText());
+
+salle.setType((String) typeCombo.getSelectedItem());
+
+salle.setCapacite((int) capaciteSpinner.getValue());
+
+salle.setEquipements(equipField.getText());
+
+salle.setDisponible(dispoCheck.isSelected());
+
+
+if (salleDAO.mettreAJour(salle)) {
+
+showStyledMessage("Succes", "Salle modifiee avec succes!", SUCCESS_COLOR);
+
+loadSalles();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la modification", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private void deleteSalle() {
+
+int selectedRow = sallesTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner une salle", WARNING_COLOR);
+
+return;
+
+}
+
+
+int salleId = (int) sallesTableModel.getValueAt(selectedRow, 0);
+
+
+int confirm = showStyledConfirmDialog("Confirmation",
+
+"Êtes-vous sûr de vouloir supprimer cette salle?",
+
+DANGER_COLOR);
+
+
+if (confirm == JOptionPane.YES_OPTION) {
+
+if (salleDAO.supprimer(salleId)) {
+
+showStyledMessage("Succes", "Salle supprimée!", SUCCESS_COLOR);
+
+loadSalles();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la suppression", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private void addUser() {
+
+// Create modern styled dialog panel
+
+JPanel mainPanel = new JPanel(new BorderLayout(10, 15));
+
+mainPanel.setBorder(new EmptyBorder(0, 0, 15, 0));
+
+mainPanel.setBackground(CARD_COLOR);
+
+
+// Header
+
+JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+headerPanel.setBackground(SUCCESS_COLOR);
+
+headerPanel.setBorder(new EmptyBorder(10, 15, 10, 15));
+JLabel headerIcon = new JLabel(loadIcon("add-user_ic.png", 20, 20));
+headerPanel.add(headerIcon);
+
+JLabel headerLabel = new JLabel("Nouvel Utilisateur");
+
+headerLabel.setFont(HEADER_FONT);
+
+headerLabel.setForeground(Color.WHITE);
+
+headerPanel.add(headerLabel);
+
+
+// Form panel
+
+JPanel formPanel = new JPanel(new GridBagLayout());
+
+formPanel.setOpaque(false);
+
+formPanel.setBorder(new EmptyBorder(15, 15, 5, 15));
+
+GridBagConstraints gbc = new GridBagConstraints();
+
+gbc.fill = GridBagConstraints.HORIZONTAL;
+
+gbc.insets = new Insets(8, 5, 8, 5);
+
+
+JTextField nomField = new JTextField(15);
+
+JTextField prenomField = new JTextField(15);
+
+JTextField emailField = new JTextField(15);
+
+JPasswordField passField = new JPasswordField(15);
+
+JComboBox<String> roleCombo = new JComboBox<>(new String[]{"USER", "ADMIN"});
+
+
+// Style the text fields
+
+JTextField[] fields = {nomField, prenomField, emailField};
+
+for (JTextField field : fields) {
+
+field.setFont(BODY_FONT);
+
+field.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+}
+
+passField.setFont(BODY_FONT);
+
+passField.setBorder(BorderFactory.createCompoundBorder(
+
+BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+
+new EmptyBorder(8, 10, 8, 10)
+
+));
+
+roleCombo.setFont(BODY_FONT);
+
+
+// Show password button with icon
+JButton showPassBtn = new JButton(loadIcon("show-password_.png", 16, 16));
+showPassBtn.setPreferredSize(new Dimension(35, 30));
+showPassBtn.setBackground(new Color(236, 240, 241));
+showPassBtn.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199), 1));
+showPassBtn.setFocusPainted(false);
+showPassBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+showPassBtn.setToolTipText("Afficher/Masquer le mot de passe");
+final boolean[] passVisible = {false};
+showPassBtn.addActionListener(e -> {
+    passVisible[0] = !passVisible[0];
+    if (passVisible[0]) {
+        passField.setEchoChar((char) 0);
+    } else {
+        passField.setEchoChar('•');
+    }
+});
+
+// Password panel with show button
+JPanel passPanel = new JPanel(new BorderLayout(3, 0));
+passPanel.setOpaque(false);
+passPanel.add(passField, BorderLayout.CENTER);
+passPanel.add(showPassBtn, BorderLayout.EAST);
+
+
+// Labels with icons
+String[] labelTexts = {"Nom:", "Prenom:", "Email:", "Mot de passe:", "Role:"};
+String[] labelIcons = {"user_ic.png", "user_ic.png", "email_ic.png", "password_ic.png", "settings_ic.png"};
+
+JComponent[] inputs = {nomField, prenomField, emailField, passPanel, roleCombo};
+
+
+for (int i = 0; i < labelTexts.length; i++) {
+
+gbc.gridy = i;
+
+gbc.gridx = 0;
+
+gbc.anchor = GridBagConstraints.WEST;
+
+JPanel labelPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
+labelPanel.setOpaque(false);
+labelPanel.add(new JLabel(loadIcon(labelIcons[i], 14, 14)));
+JLabel label = new JLabel(labelTexts[i]);
+
+label.setFont(BODY_FONT);
+
+labelPanel.add(label);
+formPanel.add(labelPanel, gbc);
+
+gbc.gridx = 1;
+
+formPanel.add(inputs[i], gbc);
+
+}
+
+
+mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+mainPanel.add(formPanel, BorderLayout.CENTER);
+
+
+int result = JOptionPane.showConfirmDialog(this, mainPanel, "Nouvel utilisateur",
+
+JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+
+if (result == JOptionPane.OK_OPTION) {
+
+Utilisateur user = new Utilisateur();
+
+user.setNom(nomField.getText());
+
+user.setPrenom(prenomField.getText());
+
+user.setEmail(emailField.getText());
+
+user.setMotDePasse(new String(passField.getPassword()));
+
+user.setRole((String) roleCombo.getSelectedItem());
+
+
+if (utilisateurDAO.creer(user)) {
+
+showStyledMessage("Succes", "Utilisateur cree avec succes!", SUCCESS_COLOR);
+
+loadUsers();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la création", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+private void deleteUser() {
+
+int selectedRow = usersTable.getSelectedRow();
+
+if (selectedRow < 0) {
+
+showStyledMessage("Attention", "Veuillez sélectionner un utilisateur", WARNING_COLOR);
+
+return;
+
+}
+
+
+int userId = (int) usersTableModel.getValueAt(selectedRow, 0);
+
+
+if (userId == currentUser.getId()) {
+
+showStyledMessage("Erreur", "Vous ne pouvez pas supprimer votre propre compte!", DANGER_COLOR);
+
+return;
+
+}
+
+
+int confirm = showStyledConfirmDialog("Confirmation",
+
+"Êtes-vous sûr de vouloir supprimer cet utilisateur?",
+
+DANGER_COLOR);
+
+
+if (confirm == JOptionPane.YES_OPTION) {
+
+if (utilisateurDAO.supprimer(userId)) {
+
+showStyledMessage("Succes", "Utilisateur supprimé!", SUCCESS_COLOR);
+
+loadUsers();
+
+} else {
+
+showStyledMessage("Erreur", "Erreur lors de la suppression", DANGER_COLOR);
+
+}
+
+}
+
+}
+
+
+// ========== EXPORT AND BACKUP FUNCTIONALITY ==========
+
+
+// Export statistics to CSV
+private void exportStatistics() {
+    JFileChooser fileChooser = createStyledFileChooser();
+    fileChooser.setDialogTitle("Exporter les statistiques");
+    fileChooser.setFileFilter(new FileNameExtensionFilter("CSV Files (*.csv)", "csv"));
+    fileChooser.setSelectedFile(new java.io.File("statistiques_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new java.util.Date()) + ".csv"));
+    
+    int result = fileChooser.showSaveDialog(this);
+    if (result == JFileChooser.APPROVE_OPTION) {
+        java.io.File file = fileChooser.getSelectedFile();
+        if (!file.getName().endsWith(".csv")) {
+            file = new java.io.File(file.getAbsolutePath() + ".csv");
+        }
+        
+        try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            // Write BOM for Excel compatibility
+            writer.write('\ufeff');
+            
+            // Export Salles
+            writer.println("=== SALLES DE REUNION ===");
+            writer.println("ID,Nom,Type,Capacite,Equipements,Disponible");
+            List<Salle> salles = salleDAO.trouverToutes();
+            for (Salle salle : salles) {
+                writer.printf("%d,\"%s\",\"%s\",%d,\"%s\",%s%n",
+                    salle.getId(),
+                    salle.getNom(),
+                    salle.getType(),
+                    salle.getCapacite(),
+                    salle.getEquipements(),
+                    salle.isDisponible() ? "Oui" : "Non");
+            }
+            
+            writer.println();
+            
+            // Export Reservations
+            writer.println("=== RESERVATIONS ===");
+            writer.println("ID,Salle ID,Utilisateur ID,Date,Heure Debut,Heure Fin,Statut,Description");
+            List<Reservation> reservations = reservationDAO.trouverToutes();
+            for (Reservation res : reservations) {
+                writer.printf("%d,%d,%d,%s,%s,%s,\"%s\",\"%s\"%n",
+                    res.getId(),
+                    res.getSalleId(),
+                    res.getUtilisateurId(),
+                    res.getDateReservation(),
+                    res.getHeureDebut(),
+                    res.getHeureFin(),
+                    res.getStatut(),
+                    res.getDescription() != null ? res.getDescription() : "");
+            }
+            
+            writer.println();
+            
+            // Export Statistics Summary
+            writer.println("=== STATISTIQUES ===");
+            writer.println("Metrique,Valeur");
+            writer.printf("Nombre total de salles,%d%n", salles.size());
+            writer.printf("Nombre total de reservations,%d%n", reservations.size());
+            
+            long confirmedCount = reservations.stream().filter(r -> "CONFIRMEE".equals(r.getStatut())).count();
+            long pendingCount = reservations.stream().filter(r -> "EN_ATTENTE".equals(r.getStatut())).count();
+            long cancelledCount = reservations.stream().filter(r -> "ANNULEE".equals(r.getStatut())).count();
+            
+            writer.printf("Reservations confirmees,%d%n", confirmedCount);
+            writer.printf("Reservations en attente,%d%n", pendingCount);
+            writer.printf("Reservations annulees,%d%n", cancelledCount);
+            writer.printf("Date d'export,%s%n", new SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new java.util.Date()));
+            
+            showStyledMessage("Export reussi!", 
+                "Les statistiques ont ete exportees vers:\n" + file.getAbsolutePath(), 
+                SUCCESS_COLOR);
+                
+        } catch (IOException e) {
+            showStyledMessage("Erreur d'export", 
+                "Impossible d'exporter les statistiques:\n" + e.getMessage(), 
+                DANGER_COLOR);
+        }
+    }
+}
+
+// Export reservations for a specific table
+private void exportTableToCSV(JTable table, String defaultFileName) {
+    JFileChooser fileChooser = createStyledFileChooser();
+    fileChooser.setDialogTitle("Exporter vers CSV");
+    fileChooser.setFileFilter(new FileNameExtensionFilter("CSV Files (*.csv)", "csv"));
+    fileChooser.setSelectedFile(new java.io.File(defaultFileName + "_" + new SimpleDateFormat("yyyyMMdd").format(new java.util.Date()) + ".csv"));
+    
+    int result = fileChooser.showSaveDialog(this);
+    if (result == JFileChooser.APPROVE_OPTION) {
+        java.io.File file = fileChooser.getSelectedFile();
+        if (!file.getName().endsWith(".csv")) {
+            file = new java.io.File(file.getAbsolutePath() + ".csv");
+        }
+        
+        try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            writer.write('\ufeff'); // BOM for Excel
+            
+            DefaultTableModel model = (DefaultTableModel) table.getModel();
+            
+            // Write headers
+            StringBuilder headerLine = new StringBuilder();
+            for (int col = 0; col < model.getColumnCount(); col++) {
+                if (col > 0) headerLine.append(",");
+                headerLine.append("\"").append(model.getColumnName(col)).append("\"");
+            }
+            writer.println(headerLine);
+            
+            // Write data
+            for (int row = 0; row < model.getRowCount(); row++) {
+                StringBuilder line = new StringBuilder();
+                for (int col = 0; col < model.getColumnCount(); col++) {
+                    if (col > 0) line.append(",");
+                    Object value = model.getValueAt(row, col);
+                    line.append("\"").append(value != null ? value.toString() : "").append("\"");
+                }
+                writer.println(line);
+            }
+            
+            showStyledMessage("Export reussi!", 
+                "Donnees exportees vers:\n" + file.getAbsolutePath(), 
+                SUCCESS_COLOR);
+                
+        } catch (IOException e) {
+            showStyledMessage("Erreur d'export", 
+                "Impossible d'exporter:\n" + e.getMessage(), 
+                DANGER_COLOR);
+        }
+    }
+}
+
+// Backup database to JSON file
+private void backupDatabase() {
+    JFileChooser fileChooser = createStyledFileChooser();
+    fileChooser.setDialogTitle("Sauvegarder la base de donnees");
+    fileChooser.setFileFilter(new FileNameExtensionFilter("JSON Files (*.json)", "json"));
+    fileChooser.setSelectedFile(new java.io.File("backup_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new java.util.Date()) + ".json"));
+    
+    int result = fileChooser.showSaveDialog(this);
+    if (result == JFileChooser.APPROVE_OPTION) {
+        java.io.File file = fileChooser.getSelectedFile();
+        if (!file.getName().endsWith(".json")) {
+            file = new java.io.File(file.getAbsolutePath() + ".json");
+        }
+        
+        try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            StringBuilder json = new StringBuilder();
+            json.append("{\n");
+            json.append("  \"backup_date\": \"").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date())).append("\",\n");
+            
+            // Salles
+            json.append("  \"salles\": [\n");
+            List<Salle> salles = salleDAO.trouverToutes();
+            for (int i = 0; i < salles.size(); i++) {
+                Salle s = salles.get(i);
+                json.append("    {");
+                json.append("\"id\":").append(s.getId()).append(",");
+                json.append("\"nom\":\"").append(escapeJson(s.getNom())).append("\",");
+                json.append("\"type\":\"").append(escapeJson(s.getType())).append("\",");
+                json.append("\"capacite\":").append(s.getCapacite()).append(",");
+                json.append("\"equipements\":\"").append(escapeJson(s.getEquipements())).append("\",");
+                json.append("\"disponible\":").append(s.isDisponible());
+                json.append("}").append(i < salles.size() - 1 ? "," : "").append("\n");
+            }
+            json.append("  ],\n");
+            
+            // Reservations
+            json.append("  \"reservations\": [\n");
+            List<Reservation> reservations = reservationDAO.trouverToutes();
+            for (int i = 0; i < reservations.size(); i++) {
+                Reservation r = reservations.get(i);
+                json.append("    {");
+                json.append("\"id\":").append(r.getId()).append(",");
+                json.append("\"salleId\":").append(r.getSalleId()).append(",");
+                json.append("\"utilisateurId\":").append(r.getUtilisateurId()).append(",");
+                json.append("\"dateReservation\":\"").append(r.getDateReservation()).append("\",");
+                json.append("\"heureDebut\":\"").append(r.getHeureDebut()).append("\",");
+                json.append("\"heureFin\":\"").append(r.getHeureFin()).append("\",");
+                json.append("\"statut\":\"").append(escapeJson(r.getStatut())).append("\",");
+                json.append("\"description\":\"").append(escapeJson(r.getDescription() != null ? r.getDescription() : "")).append("\"");
+                json.append("}").append(i < reservations.size() - 1 ? "," : "").append("\n");
+            }
+            json.append("  ],\n");
+            
+            // Utilisateurs (without passwords for security)
+            json.append("  \"utilisateurs\": [\n");
+            List<Utilisateur> utilisateurs = utilisateurDAO.trouverTous();
+            for (int i = 0; i < utilisateurs.size(); i++) {
+                Utilisateur u = utilisateurs.get(i);
+                json.append("    {");
+                json.append("\"id\":").append(u.getId()).append(",");
+                json.append("\"nom\":\"").append(escapeJson(u.getNom())).append("\",");
+                json.append("\"prenom\":\"").append(escapeJson(u.getPrenom())).append("\",");
+                json.append("\"email\":\"").append(escapeJson(u.getEmail())).append("\",");
+                json.append("\"role\":\"").append(escapeJson(u.getRole())).append("\"");
+                json.append("}").append(i < utilisateurs.size() - 1 ? "," : "").append("\n");
+            }
+            json.append("  ]\n");
+            
+            json.append("}");
+            
+            writer.print(json.toString());
+            
+            showStyledMessage("Sauvegarde reussie!", 
+                "Base de donnees sauvegardee vers:\n" + file.getAbsolutePath(), 
+                SUCCESS_COLOR);
+                
+        } catch (IOException e) {
+            showStyledMessage("Erreur de sauvegarde", 
+                "Impossible de sauvegarder:\n" + e.getMessage(), 
+                DANGER_COLOR);
+        }
+    }
+}
+
+// Helper to escape JSON strings
+private String escapeJson(String text) {
+    if (text == null) return "";
+    return text.replace("\\", "\\\\")
+               .replace("\"", "\\\"")
+               .replace("\n", "\\n")
+               .replace("\r", "\\r")
+               .replace("\t", "\\t");
+}
+
+// Create a styled file chooser
+private JFileChooser createStyledFileChooser() {
+    JFileChooser fileChooser = new JFileChooser();
+    fileChooser.setCurrentDirectory(new java.io.File(System.getProperty("user.home") + "/Documents"));
+    return fileChooser;
+}
+
+// Show styled message dialog
+private void showStyledMessage(String title, String message, Color accentColor) {
+    JDialog dialog = new JDialog(this, title, true);
+    dialog.setSize(450, 220);
+    dialog.setLocationRelativeTo(this);
+    dialog.setResizable(false);
+    
+    JPanel mainPanel = new JPanel(new BorderLayout());
+    mainPanel.setBackground(CARD_COLOR);
+    
+    // Determine icon based on color
+    String iconName = "info_ic.png";
+    if (accentColor.equals(SUCCESS_COLOR)) {
+        iconName = "success_ic.png";
+    } else if (accentColor.equals(DANGER_COLOR)) {
+        iconName = "error_ic.png";
+    } else if (accentColor.equals(WARNING_COLOR)) {
+        iconName = "warning_ic.png";
+    }
+    
+    // Header with accent color and icon
+    JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+    headerPanel.setBackground(accentColor);
+    
+    JLabel iconLabel = new JLabel(loadIcon(iconName, 24, 24));
+    headerPanel.add(iconLabel);
+    
+    JLabel titleLabel = new JLabel(title);
+    titleLabel.setFont(HEADER_FONT);
+    titleLabel.setForeground(Color.WHITE);
+    headerPanel.add(titleLabel);
+    
+    // Message content
+    JPanel contentPanel = new JPanel(new BorderLayout());
+    contentPanel.setBackground(CARD_COLOR);
+    contentPanel.setBorder(new EmptyBorder(20, 25, 15, 25));
+    
+    JTextArea messageArea = new JTextArea(message);
+    messageArea.setFont(BODY_FONT);
+    messageArea.setForeground(TEXT_PRIMARY);
+    messageArea.setBackground(CARD_COLOR);
+    messageArea.setEditable(false);
+    messageArea.setLineWrap(true);
+    messageArea.setWrapStyleWord(true);
+    contentPanel.add(messageArea, BorderLayout.CENTER);
+    
+    // Button panel
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    buttonPanel.setBackground(CARD_COLOR);
+    buttonPanel.setBorder(new EmptyBorder(10, 0, 15, 0));
+    
+    JButton okButton = createStyledButton("OK", accentColor);
+    okButton.setPreferredSize(new Dimension(100, 35));
+    okButton.addActionListener(e -> dialog.dispose());
+    buttonPanel.add(okButton);
+    
+    mainPanel.add(headerPanel, BorderLayout.NORTH);
+    mainPanel.add(contentPanel, BorderLayout.CENTER);
+    mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+    
+    dialog.setContentPane(mainPanel);
+    dialog.setVisible(true);
+}
+
+// Show styled confirmation dialog
+private int showStyledConfirmDialog(String title, String message, Color accentColor) {
+    final int[] result = {JOptionPane.CANCEL_OPTION};
+    
+    JDialog dialog = new JDialog(this, title, true);
+    dialog.setSize(450, 220);
+    dialog.setLocationRelativeTo(this);
+    dialog.setResizable(false);
+    
+    JPanel mainPanel = new JPanel(new BorderLayout());
+    mainPanel.setBackground(CARD_COLOR);
+    
+    // Determine icon based on color
+    String iconName = "info_ic.png";
+    if (accentColor.equals(SUCCESS_COLOR)) {
+        iconName = "success_ic.png";
+    } else if (accentColor.equals(DANGER_COLOR)) {
+        iconName = "warning_ic.png";
+    } else if (accentColor.equals(WARNING_COLOR)) {
+        iconName = "warning_ic.png";
+    }
+    
+    // Header with icon
+    JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+    headerPanel.setBackground(accentColor);
+    
+    JLabel iconLabel = new JLabel(loadIcon(iconName, 24, 24));
+    headerPanel.add(iconLabel);
+    
+    JLabel titleLabel = new JLabel(title);
+    titleLabel.setFont(HEADER_FONT);
+    titleLabel.setForeground(Color.WHITE);
+    headerPanel.add(titleLabel);
+    
+    // Message
+    JPanel contentPanel = new JPanel(new BorderLayout());
+    contentPanel.setBackground(CARD_COLOR);
+    contentPanel.setBorder(new EmptyBorder(20, 25, 15, 25));
+    
+    JTextArea messageArea = new JTextArea(message);
+    messageArea.setFont(BODY_FONT);
+    messageArea.setForeground(TEXT_PRIMARY);
+    messageArea.setBackground(CARD_COLOR);
+    messageArea.setEditable(false);
+    messageArea.setLineWrap(true);
+    messageArea.setWrapStyleWord(true);
+    contentPanel.add(messageArea, BorderLayout.CENTER);
+    
+    // Buttons
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+    buttonPanel.setBackground(CARD_COLOR);
+    buttonPanel.setBorder(new EmptyBorder(10, 0, 15, 0));
+    
+    JButton yesButton = createStyledButton("Oui", SUCCESS_COLOR, "success_ic.png");
+    yesButton.setPreferredSize(new Dimension(100, 35));
+    yesButton.addActionListener(e -> {
+        result[0] = JOptionPane.YES_OPTION;
+        dialog.dispose();
+    });
+    
+    JButton noButton = createStyledButton("Non", DANGER_COLOR, "cancel_ic.png");
+    noButton.setPreferredSize(new Dimension(100, 35));
+    noButton.addActionListener(e -> {
+        result[0] = JOptionPane.NO_OPTION;
+        dialog.dispose();
+    });
+    
+    buttonPanel.add(yesButton);
+    buttonPanel.add(noButton);
+    
+    mainPanel.add(headerPanel, BorderLayout.NORTH);
+    mainPanel.add(contentPanel, BorderLayout.CENTER);
+    mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+    
+    dialog.setContentPane(mainPanel);
+    dialog.setVisible(true);
+    
+    return result[0];
+}
+
+
+public static void main(String[] args) {
+
+try {
+
+// Set system look and feel for better appearance
+
+UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+
+
+// Set some global UI properties
+
+UIManager.put("Button.arc", 10);
+
+UIManager.put("Component.arc", 10);
+
+UIManager.put("TextComponent.arc", 10);
+
+} catch (Exception e) {
+
+e.printStackTrace();
+
+}
+
+
+SwingUtilities.invokeLater(() -> {
+
+new ReservationDashboard().setVisible(true);
+
+});
+
+}
+
+} 
