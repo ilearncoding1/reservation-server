@@ -145,6 +145,60 @@ initComponents();
 
 loadData();
 
+setupKeyboardShortcuts();
+
+}
+
+
+// Setup keyboard shortcuts
+private void setupKeyboardShortcuts() {
+    // Global keyboard shortcuts
+    KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
+        if (e.getID() == KeyEvent.KEY_PRESSED && e.isControlDown()) {
+            switch (e.getKeyCode()) {
+                case KeyEvent.VK_1: // Ctrl+1 - Salles tab
+                    tabbedPane.setSelectedIndex(0);
+                    return true;
+                case KeyEvent.VK_2: // Ctrl+2 - Reservations tab
+                    tabbedPane.setSelectedIndex(1);
+                    return true;
+                case KeyEvent.VK_3: // Ctrl+3 - Users tab (admin only)
+                    if (tabbedPane.getTabCount() > 2) tabbedPane.setSelectedIndex(2);
+                    return true;
+                case KeyEvent.VK_4: // Ctrl+4 - Admin tab (admin only)
+                    if (tabbedPane.getTabCount() > 3) tabbedPane.setSelectedIndex(3);
+                    return true;
+                case KeyEvent.VK_R: // Ctrl+R - Refresh
+                    loadData();
+                    showStyledMessage("Actualisation", "Données actualisées!", SUCCESS_COLOR);
+                    return true;
+                case KeyEvent.VK_N: // Ctrl+N - New reservation
+                    createNewReservation();
+                    return true;
+                case KeyEvent.VK_E: // Ctrl+E - Export
+                    if (tabbedPane.getSelectedIndex() == 0) {
+                        exportTableToCSV(sallesTable, "salles");
+                    } else if (tabbedPane.getSelectedIndex() == 1) {
+                        exportTableToCSV(reservationsTable, "reservations");
+                    }
+                    return true;
+                case KeyEvent.VK_Q: // Ctrl+Q - Quit
+                    int confirm = showStyledConfirmDialog("Quitter", 
+                        "Êtes-vous sûr de vouloir quitter l'application?", DANGER_COLOR);
+                    if (confirm == JOptionPane.YES_OPTION) {
+                        System.exit(0);
+                    }
+                    return true;
+            }
+        }
+        // F5 - Refresh
+        if (e.getID() == KeyEvent.KEY_PRESSED && e.getKeyCode() == KeyEvent.VK_F5) {
+            loadData();
+            showStyledMessage("Actualisation", "Données actualisées!", SUCCESS_COLOR);
+            return true;
+        }
+        return false;
+    });
 }
 
 
@@ -648,6 +702,15 @@ statusLabel.setForeground(Color.WHITE);
 statusLabel.setFont(BODY_FONT);
 
 
+// Center panel with shortcuts hint
+JPanel centerStatusPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+centerStatusPanel.setOpaque(false);
+JLabel shortcutsLabel = new JLabel("Raccourcis: Ctrl+N (Nouvelle) | Ctrl+R (Actualiser) | Ctrl+E (Exporter) | F5 (Refresh)");
+shortcutsLabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+shortcutsLabel.setForeground(new Color(255, 255, 255, 140));
+centerStatusPanel.add(shortcutsLabel);
+
+
 JLabel timeLabel = new JLabel(new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date()));
 
 timeLabel.setForeground(new Color(255, 255, 255, 180));
@@ -656,6 +719,8 @@ timeLabel.setFont(BODY_FONT);
 
 
 statusBar.add(statusLabel, BorderLayout.WEST);
+
+statusBar.add(centerStatusPanel, BorderLayout.CENTER);
 
 statusBar.add(timeLabel, BorderLayout.EAST);
 
@@ -795,10 +860,8 @@ panel.setBackground(BACKGROUND_COLOR);
 panel.setBorder(new EmptyBorder(15, 15, 15, 15));
 
 
-// Title panel
-
-JPanel titlePanel = new JPanel(new BorderLayout());
-
+// Title panel with search
+JPanel titlePanel = new JPanel(new BorderLayout(20, 0));
 titlePanel.setOpaque(false);
 
 JLabel titleLabel = new JLabel("Gestion des Salles de Reunion");
@@ -807,7 +870,22 @@ titleLabel.setFont(TITLE_FONT);
 
 titleLabel.setForeground(TEXT_PRIMARY);
 
+// Search panel
+JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+searchPanel.setOpaque(false);
+JLabel searchIcon = new JLabel(loadIcon("search_ic.png", 16, 16));
+JTextField searchField = new JTextField(15);
+searchField.setFont(BODY_FONT);
+searchField.setBorder(BorderFactory.createCompoundBorder(
+    BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+    new EmptyBorder(8, 10, 8, 10)
+));
+searchField.setToolTipText("Rechercher une salle...");
+searchPanel.add(searchIcon);
+searchPanel.add(searchField);
+
 titlePanel.add(titleLabel, BorderLayout.WEST);
+titlePanel.add(searchPanel, BorderLayout.EAST);
 
 
 // Table with modern styling
@@ -827,6 +905,21 @@ return false;
 };
 
 sallesTable = createStyledTable(sallesTableModel);
+
+// Add search filter
+TableRowSorter<DefaultTableModel> sallesSorter = new TableRowSorter<>(sallesTableModel);
+sallesTable.setRowSorter(sallesSorter);
+searchField.addKeyListener(new KeyAdapter() {
+    @Override
+    public void keyReleased(KeyEvent e) {
+        String text = searchField.getText().trim();
+        if (text.isEmpty()) {
+            sallesSorter.setRowFilter(null);
+        } else {
+            sallesSorter.setRowFilter(RowFilter.regexFilter("(?i)" + text));
+        }
+    }
+});
 
 JScrollPane scrollPane = new JScrollPane(sallesTable);
 
@@ -1069,10 +1162,8 @@ panel.setBackground(BACKGROUND_COLOR);
 panel.setBorder(new EmptyBorder(15, 15, 15, 15));
 
 
-// Title panel
-
-JPanel titlePanel = new JPanel(new BorderLayout());
-
+// Title panel with search
+JPanel titlePanel = new JPanel(new BorderLayout(20, 0));
 titlePanel.setOpaque(false);
 
 JLabel titleLabel = new JLabel("Gestion des Reservations");
@@ -1081,7 +1172,22 @@ titleLabel.setFont(TITLE_FONT);
 
 titleLabel.setForeground(TEXT_PRIMARY);
 
+// Search panel
+JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+searchPanel.setOpaque(false);
+JLabel searchIcon = new JLabel(loadIcon("search_ic.png", 16, 16));
+JTextField searchField = new JTextField(15);
+searchField.setFont(BODY_FONT);
+searchField.setBorder(BorderFactory.createCompoundBorder(
+    BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+    new EmptyBorder(8, 10, 8, 10)
+));
+searchField.setToolTipText("Rechercher une réservation...");
+searchPanel.add(searchIcon);
+searchPanel.add(searchField);
+
 titlePanel.add(titleLabel, BorderLayout.WEST);
+titlePanel.add(searchPanel, BorderLayout.EAST);
 
 
 // Table with modern styling
@@ -1101,6 +1207,21 @@ return false;
 };
 
 reservationsTable = createStyledTable(reservationsTableModel);
+
+// Add search filter
+TableRowSorter<DefaultTableModel> reservationsSorter = new TableRowSorter<>(reservationsTableModel);
+reservationsTable.setRowSorter(reservationsSorter);
+searchField.addKeyListener(new KeyAdapter() {
+    @Override
+    public void keyReleased(KeyEvent e) {
+        String text = searchField.getText().trim();
+        if (text.isEmpty()) {
+            reservationsSorter.setRowFilter(null);
+        } else {
+            reservationsSorter.setRowFilter(RowFilter.regexFilter("(?i)" + text));
+        }
+    }
+});
 
 JScrollPane scrollPane = new JScrollPane(reservationsTable);
 
@@ -3641,10 +3762,9 @@ e.printStackTrace();
 }
 
 
-SwingUtilities.invokeLater(() -> {
-
-new ReservationDashboard().setVisible(true);
-
+// Show splash screen then launch main app
+SplashScreen.showSplash(() -> {
+    new ReservationDashboard().setVisible(true);
 });
 
 }
