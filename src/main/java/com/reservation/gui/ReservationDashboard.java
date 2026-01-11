@@ -3210,6 +3210,15 @@ new EmptyBorder(8, 10, 8, 10)
 roleCombo.setFont(BODY_FONT);
 
 
+// Password strength indicator
+PasswordStrengthIndicator strengthIndicator = new PasswordStrengthIndicator();
+passField.addKeyListener(new KeyAdapter() {
+    @Override
+    public void keyReleased(KeyEvent e) {
+        strengthIndicator.updateStrength(new String(passField.getPassword()));
+    }
+});
+
 // Show password button with icon
 JButton showPassBtn = new JButton(loadIcon("show-password_.png", 16, 16));
 showPassBtn.setPreferredSize(new Dimension(35, 30));
@@ -3228,11 +3237,15 @@ showPassBtn.addActionListener(e -> {
     }
 });
 
-// Password panel with show button
+// Password panel with show button and strength indicator
 JPanel passPanel = new JPanel(new BorderLayout(3, 0));
 passPanel.setOpaque(false);
-passPanel.add(passField, BorderLayout.CENTER);
-passPanel.add(showPassBtn, BorderLayout.EAST);
+JPanel passFieldPanel = new JPanel(new BorderLayout(3, 0));
+passFieldPanel.setOpaque(false);
+passFieldPanel.add(passField, BorderLayout.CENTER);
+passFieldPanel.add(showPassBtn, BorderLayout.EAST);
+passPanel.add(passFieldPanel, BorderLayout.CENTER);
+passPanel.add(strengthIndicator, BorderLayout.SOUTH);
 
 
 // Labels with icons

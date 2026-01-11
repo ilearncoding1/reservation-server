@@ -1,8 +1,11 @@
 package com.reservation.gui;
 
 import javax.swing.*;
+import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
 
 /**
  * Animated Splash Screen for the Reservation System
@@ -25,6 +28,22 @@ public class SplashScreen extends JWindow {
         setShape(new RoundRectangle2D.Double(0, 0, 500, 350, 20, 20));
         
         createContent();
+    }
+    
+    // Load icon from resources
+    private ImageIcon loadIcon(String iconName, int width, int height) {
+        try {
+            String path = "/icons/" + iconName;
+            InputStream is = getClass().getResourceAsStream(path);
+            if (is != null) {
+                BufferedImage img = ImageIO.read(is);
+                Image scaledImg = img.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+                return new ImageIcon(scaledImg);
+            }
+        } catch (Exception e) {
+            System.err.println("Could not load icon: " + iconName);
+        }
+        return null;
     }
     
     private void createContent() {
@@ -51,10 +70,16 @@ public class SplashScreen extends JWindow {
         topPanel.setOpaque(false);
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.Y_AXIS));
         
-        // Logo icon (using text as fallback)
-        JLabel logoLabel = new JLabel("🏢");
-        logoLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 60));
-        logoLabel.setForeground(Color.WHITE);
+        // Logo icon - try to load custom icon, fallback to emoji
+        JLabel logoLabel;
+        ImageIcon logoIcon = loadIcon("logo_ic.png", 64, 64);
+        if (logoIcon != null) {
+            logoLabel = new JLabel(logoIcon);
+        } else {
+            logoLabel = new JLabel("🏢");
+            logoLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 60));
+            logoLabel.setForeground(Color.WHITE);
+        }
         logoLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         
         // App name
