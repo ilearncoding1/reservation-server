@@ -167,6 +167,26 @@ public class SocketServer {
                 sendMessage("✅ Nom défini: " + clientName);
             } else if (message.equals("LIST")) {
                 sendMessage("Abonnements: " + subscribedRooms.toString());
+            } else if (message.equals("PING")) {
+                sendMessage("PONG");
+            } else if (message.equals("LIST_ROOMS")) {
+                sendMessage("Salles disponibles: Utilisez SUBSCRIBE:<id> pour vous abonner");
+            } else if (message.startsWith("NOTIFY:")) {
+                // Handle notification from NotificationHelper
+                String[] parts = message.substring(7).split(":", 2);
+                if (parts.length == 2) {
+                    try {
+                        int salleId = Integer.parseInt(parts[0]);
+                        notifyRoom(salleId, parts[1]);
+                        System.out.println("[Server] Notification sent to room " + salleId);
+                    } catch (NumberFormatException e) {
+                        System.err.println("[Server] Invalid room ID in notification");
+                    }
+                }
+            } else if (message.startsWith("ADMIN_BROADCAST:")) {
+                String broadcastMsg = message.substring(16);
+                broadcast(broadcastMsg);
+                System.out.println("[Server] Broadcast sent: " + broadcastMsg);
             } else if (message.equals("QUIT")) {
                 sendMessage("Au revoir!");
                 cleanup();

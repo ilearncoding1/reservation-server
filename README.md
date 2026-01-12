@@ -109,6 +109,11 @@ com.reservation/
    mvn exec:java -Dexec.mainClass="com.reservation.gui.ReservationDashboard"
    ```
 
+6. **Run all distributed servers**
+   ```bash
+   mvn exec:java -Dexec.mainClass="com.reservation.MainServer"
+   ```
+
 ### Types de Salles
 
 | Type    | Capacité   | Équipements |
@@ -117,13 +122,71 @@ com.reservation/
 | MOYENNE | 6-12 pers. | Tableau blanc, projecteur, vidéoconférence |
 | GRANDE  | 12-25 pers.| Tous équipements + microphones, écran |
 
+## 🌐 Distributed Services
+
+### REST API (Port 8080)
+```
+GET    /api/salles                    - Get all rooms
+GET    /api/salles/{id}               - Get room by ID
+POST   /api/salles                    - Create room (admin)
+PUT    /api/salles/{id}               - Update room (admin)
+DELETE /api/salles/{id}               - Delete room (admin)
+
+GET    /api/reservations              - Get all reservations
+GET    /api/reservations/{id}         - Get reservation by ID
+GET    /api/reservations/salle/{id}   - Get reservations by room
+POST   /api/reservations              - Create reservation
+DELETE /api/reservations/{id}         - Cancel reservation
+```
+
+### SOAP Service (Port 8081)
+- WSDL: `http://localhost:8081/reservation?wsdl`
+- Operations: `creerReservation`, `annulerReservation`, `consulterReservation`, `verifierDisponibilite`
+
+### RMI Service (Port 1099)
+- Registry: `localhost:1099`
+- Service name: `ReservationService`
+- Full remote interface for all reservation operations
+
+### Socket Server (Port 9999)
+Real-time notification system for live updates.
+
+**Commands:**
+```
+SUBSCRIBE:<salleId>    - Subscribe to room notifications
+UNSUBSCRIBE:<salleId>  - Unsubscribe from room notifications
+PING                   - Test connection
+LIST                   - Show current subscriptions
+NAME:<yourname>        - Set client name
+QUIT                   - Disconnect
+```
+
+## 🖥️ GUI Features
+
+### Tab Structure
+- **Tableau de Bord** - Homepage with welcome message, quick stats, and recent activity
+- **Salles** - Room management with search and filtering
+- **Réservations** - Reservation management with "Mes réservations" filter
+- **Paramètres** - User settings including notifications and profile
+- **Utilisateurs** (Admin) - User management
+- **Administration** (Admin) - System overview and admin actions
+- **Services** (Admin) - Monitor all distributed services status
+
+### Key Features
+- Auto-connect to notification server on startup
+- Real-time service status monitoring
+- Clean, modern UI without cluttered statistics
+- Scrollable panels for all content
+- Responsive layout
+
 ## 🎨 Custom Icons
 
-The application uses 25+ custom icons for a modern look:
+The application uses 30+ custom icons for a modern look:
 - Navigation icons (tabs, buttons)
 - Action icons (add, edit, delete, export)
 - Status icons (success, error, warning)
 - Form icons (email, password, user)
+- Service icons (server, notification)
 
 ## 📸 Screenshots
 

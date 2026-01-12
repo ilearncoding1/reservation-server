@@ -6,6 +6,7 @@ Your icons are now implemented in the application!
 
 ICON FILES IN THIS FOLDER:
 --------------------------
+- activity_ic.png      ✓ Used for Activité Récente card
 - add_ic.png           ✓ Used for Ajouter buttons
 - add-user_ic.png      ✓ Used for Ajouter utilisateur
 - backup_ic.png        ✓ Used for Backup database button
@@ -18,20 +19,22 @@ ICON FILES IN THIS FOLDER:
 - email_ic.png         ✓ Used for Email field labels
 - error_ic.png         ✓ Used in error dialogs
 - export_ic.png        ✓ Used for Exporter buttons
-- info_ic.png          ✓ Used in info dialogs
+- info_ic.png          ✓ Used for À Propos card
 - logout_ic.png        ✓ Used for Deconnexion button
 - logo_ic.png          ✓ Used for app logo in header and login
+- notification_ic.png  ✓ Used for Notifications settings card
 - password_ic.png      ✓ Used for Password field labels
 - refresh_ic.png       ✓ Used for Actualiser buttons
 - remove-user_ic.png   ✓ Used for Supprimer utilisateur
 - reserve_ic.png       ✓ Used for Reserver button
-- search_ic.png        ✓ Available for use
-- settings_ic.png      ✓ Used for Administration tab & Role field
+- search_ic.png        ✓ Used for search fields
+- server_ic.png        ✓ Used for Services tab & all service cards
+- settings_ic.png      ✓ Used for Paramètres tab header
 - show-password_.png   ✓ Used for Show password checkbox
-- stats_ic.png         ✓ Used for Export statistics button
+- stats_ic.png         ✓ Used for Tableau de Bord tab
 - success_ic.png       ✓ Used in success dialogs & status bar
 - user-edit_ic.png     ✓ Used for Modifier utilisateur
-- user_ic.png          ✓ Used for Nom/Prenom field labels
+- user_ic.png          ✓ Used for Mon Profil card
 - users_ic.png         ✓ Used for Utilisateurs tab
 - warning_ic.png       ✓ Used in warning/confirm dialogs
 
