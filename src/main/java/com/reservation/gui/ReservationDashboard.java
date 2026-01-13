@@ -6,6 +6,8 @@ import com.reservation.dao.*;
 
 import com.reservation.model.*;
 
+import com.reservation.socket.NotificationSender;
+
 
 
 import javax.swing.*;
@@ -131,6 +133,19 @@ setLocationRelativeTo(null);
 
 getContentPane().setBackground(BACKGROUND_COLOR);
 
+// Set app icon for taskbar
+try {
+    InputStream iconStream = getClass().getResourceAsStream("/icons/app_icon.png");
+    if (iconStream != null) {
+        Image iconImage = ImageIO.read(iconStream);
+        iconStream.close();
+        if (iconImage != null) {
+            setIconImage(iconImage);
+        }
+    }
+} catch (Exception e) {
+    // Ignore - will use default icon
+}
 
 // Show login dialog first
 
@@ -206,13 +221,19 @@ private boolean showLoginDialog() {
 
 // Create custom login dialog
 
-JDialog loginDialog = new JDialog(this, "Connexion", true);
+JDialog loginDialog = new JDialog((Frame) null, "Connexion", true);
 
 loginDialog.setSize(400, 500);
 
 loginDialog.setLocationRelativeTo(null);
 
 loginDialog.setUndecorated(false);
+
+// Set app icon for taskbar
+ImageIcon appIcon = loadIcon("app_icon.png", 64, 64);
+if (appIcon != null) {
+    loginDialog.setIconImage(appIcon.getImage());
+}
 
 
 // Main panel with gradient-like background
@@ -634,6 +655,68 @@ return loadIcon(iconName, 20, 20);
 
 }
 
+// Create a modern styled toggle switch
+private JPanel createModernToggleSwitch(String labelText, boolean initialState, java.util.function.Consumer<Boolean> onToggle) {
+    JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    panel.setOpaque(false);
+    
+    // Create toggle button styled as modern switch
+    JToggleButton toggle = new JToggleButton();
+    toggle.setSelected(initialState);
+    toggle.setPreferredSize(new Dimension(50, 26));
+    toggle.setFocusPainted(false);
+    toggle.setBorderPainted(false);
+    toggle.setContentAreaFilled(false);
+    toggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    
+    // Custom painting for modern switch look
+    toggle.setUI(new javax.swing.plaf.basic.BasicToggleButtonUI() {
+        @Override
+        public void paint(Graphics g, JComponent c) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            
+            int width = c.getWidth();
+            int height = c.getHeight();
+            
+            // Background track
+            if (toggle.isSelected()) {
+                g2.setColor(SUCCESS_COLOR);
+            } else {
+                g2.setColor(new Color(180, 180, 180));
+            }
+            g2.fillRoundRect(0, 3, width, height - 6, height - 6, height - 6);
+            
+            // Circle thumb
+            g2.setColor(Color.WHITE);
+            int thumbX = toggle.isSelected() ? width - height + 4 : 4;
+            g2.fillOval(thumbX, 5, height - 10, height - 10);
+            
+            // Add subtle shadow
+            g2.setColor(new Color(0, 0, 0, 30));
+            g2.drawOval(thumbX, 5, height - 10, height - 10);
+            
+            g2.dispose();
+        }
+    });
+    
+    toggle.addActionListener(e -> {
+        if (onToggle != null) {
+            onToggle.accept(toggle.isSelected());
+        }
+        toggle.repaint();
+    });
+    
+    JLabel label = new JLabel(labelText);
+    label.setFont(BODY_FONT);
+    label.setForeground(TEXT_PRIMARY);
+    
+    panel.add(toggle);
+    panel.add(label);
+    
+    return panel;
+}
+
 
 private void initComponents() {
 
@@ -858,16 +941,97 @@ return header;
 
 // Auto-connect to notification server
 private void autoConnectNotifications() {
+    // Set up notification handler to show notifications when they arrive
+    notificationClient.setNotificationHandler(notification -> {
+        // Show notification as a toast/popup
+        SwingUtilities.invokeLater(() -> {
+            showNotificationToast(notification);
+        });
+    });
+    
+    // Set up connection status handler
+    notificationClient.setConnectionStatusHandler(isConnected -> {
+        SwingUtilities.invokeLater(() -> {
+            System.out.println("[Notifications] Connection status changed: " + (isConnected ? "Connected" : "Disconnected"));
+        });
+    });
+    
+    // Try to auto-connect in background
     new Thread(() -> {
         try {
             Thread.sleep(1000); // Wait for UI to load
             if (notificationClient.connect()) {
                 System.out.println("[Notifications] Auto-connected to notification server");
+                // Silent success - no popup, just log
+            } else {
+                System.out.println("[Notifications] Socket server not available - notifications disabled");
             }
         } catch (Exception e) {
             System.err.println("[Notifications] Auto-connect failed: " + e.getMessage());
         }
     }).start();
+}
+
+// Show a notification toast popup
+private void showNotificationToast(String message) {
+    // Create a toast-style notification window
+    JWindow toast = new JWindow();
+    toast.setAlwaysOnTop(true);
+    
+    JPanel panel = new JPanel(new BorderLayout(10, 5));
+    panel.setBackground(new Color(50, 50, 50));
+    panel.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(SUCCESS_COLOR, 2),
+        BorderFactory.createEmptyBorder(15, 20, 15, 20)
+    ));
+    
+    JLabel iconLabel = new JLabel("🔔");
+    iconLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 24));
+    
+    JLabel titleLabel = new JLabel("Nouvelle Notification");
+    titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    titleLabel.setForeground(Color.WHITE);
+    
+    JLabel messageLabel = new JLabel("<html><body style='width: 250px'>" + message + "</body></html>");
+    messageLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+    messageLabel.setForeground(new Color(200, 200, 200));
+    
+    JPanel textPanel = new JPanel();
+    textPanel.setOpaque(false);
+    textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
+    textPanel.add(titleLabel);
+    textPanel.add(Box.createVerticalStrut(5));
+    textPanel.add(messageLabel);
+    
+    panel.add(iconLabel, BorderLayout.WEST);
+    panel.add(textPanel, BorderLayout.CENTER);
+    
+    toast.setContentPane(panel);
+    toast.pack();
+    
+    // Position in bottom-right corner of screen
+    Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+    Insets scnMax = Toolkit.getDefaultToolkit().getScreenInsets(getGraphicsConfiguration());
+    int x = screenSize.width - toast.getWidth() - 20;
+    int y = screenSize.height - scnMax.bottom - toast.getHeight() - 20;
+    toast.setLocation(x, y);
+    
+    toast.setVisible(true);
+    
+    // Auto-close after 5 seconds
+    new Thread(() -> {
+        try {
+            Thread.sleep(5000);
+            SwingUtilities.invokeLater(() -> {
+                toast.dispose();
+            });
+        } catch (InterruptedException e) {
+            // Ignore
+        }
+    }).start();
+    
+    // Also refresh data to show new reservations
+    loadData();
 }
 
 // Create Dashboard panel (homepage with statistics)
@@ -1161,7 +1325,7 @@ private JPanel createNotificationSettingsCard() {
         BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
         new EmptyBorder(20, 20, 20, 20)
     ));
-    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 280));
+    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 320));
     
     // Header with icon
     JPanel headerRow = new JPanel(new BorderLayout());
@@ -1175,80 +1339,43 @@ private JPanel createNotificationSettingsCard() {
     titleLabel.setForeground(TEXT_PRIMARY);
     titlePanel.add(titleLabel);
     
-    // Connection status
-    JLabel statusLabel = new JLabel(notificationClient.isConnected() ? "● Connecté" : "● Déconnecté");
-    statusLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
-    statusLabel.setForeground(notificationClient.isConnected() ? SUCCESS_COLOR : DANGER_COLOR);
-    
     headerRow.add(titlePanel, BorderLayout.WEST);
-    headerRow.add(statusLabel, BorderLayout.EAST);
     
     // Content
     JPanel content = new JPanel();
     content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
     content.setOpaque(false);
     
-    // Connection button
-    JButton connectBtn = createStyledButton(
-        notificationClient.isConnected() ? "Déconnecter" : "Connecter au serveur", 
-        notificationClient.isConnected() ? DANGER_COLOR : SUCCESS_COLOR,
-        "notification_ic.png"
-    );
-    connectBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
-    connectBtn.setMaximumSize(new Dimension(250, 35));
-    connectBtn.addActionListener(e -> {
-        if (notificationClient.isConnected()) {
-            notificationClient.disconnect();
-            connectBtn.setText("Connecter au serveur");
-            connectBtn.setBackground(SUCCESS_COLOR);
-            statusLabel.setText("● Déconnecté");
-            statusLabel.setForeground(DANGER_COLOR);
-        } else {
-            if (notificationClient.connect()) {
-                connectBtn.setText("Déconnecter");
-                connectBtn.setBackground(DANGER_COLOR);
-                statusLabel.setText("● Connecté");
-                statusLabel.setForeground(SUCCESS_COLOR);
-                showStyledMessage("Connecté", "Connecté au serveur de notifications", SUCCESS_COLOR);
-            } else {
-                showStyledMessage("Erreur", "Impossible de se connecter au serveur", DANGER_COLOR);
-            }
-        }
-    });
-    
-    content.add(connectBtn);
+    // Auto-connect info
+    JPanel autoConnectInfo = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+    autoConnectInfo.setOpaque(false);
+    autoConnectInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
+    JLabel infoIcon = new JLabel("💡");
+    JLabel infoText = new JLabel("<html><i>Les abonnements se connectent automatiquement au serveur</i></html>");
+    infoText.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+    infoText.setForeground(TEXT_SECONDARY);
+    autoConnectInfo.add(infoIcon);
+    autoConnectInfo.add(infoText);
+    content.add(autoConnectInfo);
     content.add(Box.createVerticalStrut(15));
     
-    // Room subscriptions
+    // Room subscriptions with modern toggle switches
     JLabel subsLabel = new JLabel("Abonnements aux salles:");
-    subsLabel.setFont(BODY_FONT);
+    subsLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+    subsLabel.setForeground(TEXT_PRIMARY);
     subsLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
     content.add(subsLabel);
-    content.add(Box.createVerticalStrut(8));
+    content.add(Box.createVerticalStrut(10));
     
-    JPanel roomsPanel = new JPanel(new GridLayout(0, 2, 10, 5));
+    JPanel roomsPanel = new JPanel(new GridLayout(0, 2, 15, 8));
     roomsPanel.setOpaque(false);
     roomsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
     
     List<Salle> salles = salleDAO.trouverToutes();
     for (Salle salle : salles) {
-        JCheckBox cb = new JCheckBox(salle.getNom());
-        cb.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        cb.setOpaque(false);
-        final int salleId = salle.getId();
-        cb.addActionListener(e -> {
-            if (notificationClient.isConnected()) {
-                if (cb.isSelected()) {
-                    notificationClient.subscribeToRoom(salleId);
-                } else {
-                    notificationClient.unsubscribeFromRoom(salleId);
-                }
-            } else {
-                cb.setSelected(false);
-                showStyledMessage("Erreur", "Connectez-vous d'abord au serveur", WARNING_COLOR);
-            }
-        });
-        roomsPanel.add(cb);
+        // Create modern mini toggle for each room
+        JPanel roomTogglePanel = createMiniRoomToggle(salle);
+        roomsPanel.add(roomTogglePanel);
     }
     
     content.add(roomsPanel);
@@ -1257,6 +1384,80 @@ private JPanel createNotificationSettingsCard() {
     card.add(content, BorderLayout.CENTER);
     
     return card;
+}
+
+// Create a mini room toggle for settings panel
+private JPanel createMiniRoomToggle(Salle salle) {
+    JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+    panel.setOpaque(false);
+    
+    final int salleId = salle.getId();
+    
+    // Mini toggle switch
+    JToggleButton toggle = new JToggleButton();
+    toggle.setPreferredSize(new Dimension(40, 20));
+    toggle.setFocusPainted(false);
+    toggle.setBorderPainted(false);
+    toggle.setContentAreaFilled(false);
+    toggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    
+    toggle.setUI(new javax.swing.plaf.basic.BasicToggleButtonUI() {
+        @Override
+        public void paint(Graphics g, JComponent c) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            
+            int width = c.getWidth();
+            int height = c.getHeight();
+            
+            if (toggle.isSelected()) {
+                g2.setColor(SUCCESS_COLOR);
+            } else {
+                g2.setColor(new Color(200, 200, 200));
+            }
+            g2.fillRoundRect(0, 2, width, height - 4, height - 4, height - 4);
+            
+            g2.setColor(Color.WHITE);
+            int thumbX = toggle.isSelected() ? width - height + 3 : 3;
+            g2.fillOval(thumbX, 4, height - 8, height - 8);
+            
+            g2.dispose();
+        }
+    });
+    
+    // Create label before action listener so it can be referenced
+    JLabel label = new JLabel(salle.getNom());
+    label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+    label.setForeground(TEXT_PRIMARY);
+    
+    toggle.addActionListener(e -> {
+        // Auto-connect if not connected
+        if (!notificationClient.isConnected()) {
+            if (!notificationClient.connect()) {
+                toggle.setSelected(false);
+                showStyledMessage("Erreur de Connexion", 
+                    "❌ Le serveur de notifications n'est pas disponible.\nVérifiez que le serveur Socket est démarré.", 
+                    DANGER_COLOR);
+                return;
+            }
+        }
+        
+        if (toggle.isSelected()) {
+            notificationClient.subscribeToRoom(salleId);
+            label.setForeground(SUCCESS_COLOR);
+            label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        } else {
+            notificationClient.unsubscribeFromRoom(salleId);
+            label.setForeground(TEXT_PRIMARY);
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        }
+        toggle.repaint();
+    });
+    
+    panel.add(toggle);
+    panel.add(label);
+    
+    return panel;
 }
 
 private JPanel createProfileSettingsCard() {
@@ -1555,58 +1756,194 @@ private JPanel createSubscriptionPanel() {
     ));
     
     // Header
+    JPanel headerPanel = new JPanel(new BorderLayout());
+    headerPanel.setOpaque(false);
     JLabel headerLabel = new JLabel("📡 Abonnements aux Salles");
     headerLabel.setFont(HEADER_FONT);
     headerLabel.setForeground(SECONDARY_COLOR);
     
-    // Room list with checkboxes
+    // Auto-connect info badge
+    JLabel autoConnectBadge = new JLabel("⚡ Auto-connexion activée");
+    autoConnectBadge.setFont(new Font("Segoe UI", Font.BOLD, 10));
+    autoConnectBadge.setForeground(SUCCESS_COLOR);
+    autoConnectBadge.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(SUCCESS_COLOR, 1),
+        BorderFactory.createEmptyBorder(3, 8, 3, 8)
+    ));
+    
+    headerPanel.add(headerLabel, BorderLayout.WEST);
+    headerPanel.add(autoConnectBadge, BorderLayout.EAST);
+    
+    // Room list with modern styled checkboxes
     JPanel roomListPanel = new JPanel();
     roomListPanel.setLayout(new BoxLayout(roomListPanel, BoxLayout.Y_AXIS));
     roomListPanel.setOpaque(false);
     
     List<Salle> salles = salleDAO.trouverToutes();
     for (Salle salle : salles) {
-        JCheckBox checkBox = new JCheckBox(salle.getNom() + " (Salle " + salle.getId() + ")");
-        checkBox.setFont(BODY_FONT);
-        checkBox.setOpaque(false);
-        
-        final int salleId = salle.getId();
-        checkBox.addActionListener(e -> {
-            if (notificationClient.isConnected()) {
-                if (checkBox.isSelected()) {
-                    notificationClient.subscribeToRoom(salleId);
-                    showStyledMessage("Abonnement", "Abonné aux notifications de " + salle.getNom(), SUCCESS_COLOR);
-                } else {
-                    notificationClient.unsubscribeFromRoom(salleId);
-                    showStyledMessage("Désabonnement", "Désabonné des notifications de " + salle.getNom(), WARNING_COLOR);
-                }
-            } else {
-                checkBox.setSelected(false);
-                showStyledMessage("Erreur", "Veuillez d'abord vous connecter au serveur de notifications", DANGER_COLOR);
-            }
-        });
-        
-        roomListPanel.add(checkBox);
-        roomListPanel.add(Box.createVerticalStrut(5));
+        // Create modern room subscription card
+        JPanel roomCard = createRoomSubscriptionCard(salle);
+        roomListPanel.add(roomCard);
+        roomListPanel.add(Box.createVerticalStrut(8));
     }
     
     JScrollPane scrollPane = new JScrollPane(roomListPanel);
     scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220), 1));
     scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+    scrollPane.setBackground(CARD_COLOR);
+    scrollPane.getViewport().setBackground(CARD_COLOR);
     
     // Help text
     JPanel helpPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
     helpPanel.setOpaque(false);
-    JLabel helpLabel = new JLabel("<html><i>Sélectionnez les salles pour recevoir des notifications en temps réel.</i></html>");
+    JLabel helpLabel = new JLabel("<html><i>💡 La connexion au serveur se fait automatiquement lors de la sélection d'une salle.</i></html>");
     helpLabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
     helpLabel.setForeground(TEXT_SECONDARY);
     helpPanel.add(helpLabel);
     
-    panel.add(headerLabel, BorderLayout.NORTH);
+    panel.add(headerPanel, BorderLayout.NORTH);
     panel.add(scrollPane, BorderLayout.CENTER);
     panel.add(helpPanel, BorderLayout.SOUTH);
     
     return panel;
+}
+
+// Create a modern styled room subscription card
+private JPanel createRoomSubscriptionCard(Salle salle) {
+    JPanel card = new JPanel(new BorderLayout(10, 0));
+    card.setBackground(new Color(248, 249, 250));
+    card.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(230, 230, 230), 1),
+        BorderFactory.createEmptyBorder(10, 12, 10, 12)
+    ));
+    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+    
+    // Room icon and info
+    JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    leftPanel.setOpaque(false);
+    
+    JLabel roomIcon = new JLabel("🏢");
+    roomIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 18));
+    
+    JLabel roomLabel = new JLabel(salle.getNom());
+    roomLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+    roomLabel.setForeground(TEXT_PRIMARY);
+    
+    JLabel roomId = new JLabel("ID: " + salle.getId());
+    roomId.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+    roomId.setForeground(TEXT_SECONDARY);
+    
+    leftPanel.add(roomIcon);
+    leftPanel.add(roomLabel);
+    leftPanel.add(new JLabel(" • "));
+    leftPanel.add(roomId);
+    
+    // Modern toggle switch
+    final int salleId = salle.getId();
+    JToggleButton toggle = new JToggleButton();
+    toggle.setPreferredSize(new Dimension(50, 26));
+    toggle.setFocusPainted(false);
+    toggle.setBorderPainted(false);
+    toggle.setContentAreaFilled(false);
+    toggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    toggle.setToolTipText("Activer les notifications pour cette salle");
+    
+    // Custom painting for modern switch look
+    toggle.setUI(new javax.swing.plaf.basic.BasicToggleButtonUI() {
+        @Override
+        public void paint(Graphics g, JComponent c) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            
+            int width = c.getWidth();
+            int height = c.getHeight();
+            
+            // Background track with gradient
+            if (toggle.isSelected()) {
+                GradientPaint gp = new GradientPaint(0, 0, SUCCESS_COLOR, width, 0, SUCCESS_COLOR.brighter());
+                g2.setPaint(gp);
+            } else {
+                g2.setColor(new Color(180, 180, 180));
+            }
+            g2.fillRoundRect(0, 3, width, height - 6, height - 6, height - 6);
+            
+            // Circle thumb with shadow
+            int thumbX = toggle.isSelected() ? width - height + 4 : 4;
+            
+            // Shadow
+            g2.setColor(new Color(0, 0, 0, 40));
+            g2.fillOval(thumbX + 1, 6, height - 10, height - 10);
+            
+            // Thumb
+            g2.setColor(Color.WHITE);
+            g2.fillOval(thumbX, 5, height - 10, height - 10);
+            
+            g2.dispose();
+        }
+    });
+    
+    toggle.addActionListener(e -> {
+        // Auto-connect if not connected
+        if (!notificationClient.isConnected()) {
+            if (notificationClient.connect()) {
+                // Don't show separate connection message, will show subscription message below
+            } else {
+                toggle.setSelected(false);
+                showStyledMessage("Erreur de Connexion", 
+                    "❌ Le serveur de notifications n'est pas disponible.\nVérifiez que le serveur Socket (port 9999) est démarré.", 
+                    DANGER_COLOR);
+                return;
+            }
+        }
+        
+        if (toggle.isSelected()) {
+            notificationClient.subscribeToRoom(salleId);
+            card.setBackground(new Color(232, 245, 233)); // Light green
+            card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(SUCCESS_COLOR, 2),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)
+            ));
+            showStyledMessage("✅ Notifications Activées", 
+                "Vous recevrez des notifications en temps réel pour:\n" +
+                "📍 " + salle.getNom() + "\n\n" +
+                "Vous serez alerté lors de nouvelles réservations ou annulations.", 
+                SUCCESS_COLOR);
+        } else {
+            notificationClient.unsubscribeFromRoom(salleId);
+            card.setBackground(new Color(248, 249, 250));
+            card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(230, 230, 230), 1),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)
+            ));
+            showStyledMessage("🔕 Notifications Désactivées", 
+                "Vous ne recevrez plus de notifications pour:\n" +
+                "📍 " + salle.getNom(), 
+                WARNING_COLOR);
+        }
+        toggle.repaint();
+    });
+    
+    card.add(leftPanel, BorderLayout.CENTER);
+    card.add(toggle, BorderLayout.EAST);
+    
+    // Hover effect
+    card.addMouseListener(new MouseAdapter() {
+        Color originalBg = card.getBackground();
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            if (!toggle.isSelected()) {
+                card.setBackground(new Color(240, 240, 240));
+            }
+        }
+        @Override
+        public void mouseExited(MouseEvent e) {
+            if (!toggle.isSelected()) {
+                card.setBackground(new Color(248, 249, 250));
+            }
+        }
+    });
+    
+    return card;
 }
 
 // Create info panel about socket connection
@@ -2075,12 +2412,9 @@ leftButtons.add(cancelBtn);
 
 leftButtons.add(newReservationBtn);
 
-// Filter checkbox - placed with buttons
-JCheckBox myReservationsOnly = new JCheckBox("Mes réservations uniquement");
-myReservationsOnly.setFont(BODY_FONT);
-myReservationsOnly.setOpaque(false);
-myReservationsOnly.addActionListener(e -> {
-    if (myReservationsOnly.isSelected()) {
+// Modern toggle switch for filtering user reservations
+JPanel myReservationsToggle = createModernToggleSwitch("Mes réservations uniquement", false, (selected) -> {
+    if (selected) {
         loadUserReservations();
     } else {
         loadReservations();
@@ -2089,7 +2423,7 @@ myReservationsOnly.addActionListener(e -> {
 
 JPanel rightButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
 rightButtons.setOpaque(false);
-rightButtons.add(myReservationsOnly);
+rightButtons.add(myReservationsToggle);
 
 // Add export button
 JButton exportResBtn = createStyledButton("Exporter", SECONDARY_COLOR, "export_ic.png");
@@ -3478,6 +3812,15 @@ if (reservationDAO.creer(reservation)) {
 
 showStyledMessage("Succes", "Réservation créée avec succès!", SUCCESS_COLOR);
 
+// Send notification to subscribed clients
+NotificationSender.notifyNewReservation(
+    reservation.getSalleId(),
+    salleName,
+    dateField.getText(),
+    debutField.getText(),
+    finField.getText()
+);
+
 loadReservations();
 
 } else {
@@ -3533,9 +3876,25 @@ WARNING_COLOR);
 
 if (confirm == JOptionPane.YES_OPTION) {
 
+// Get reservation details before cancelling for notification
+Reservation res = reservationDAO.trouverParId(resId);
+
 if (reservationDAO.annuler(resId)) {
 
 showStyledMessage("Succes", "Réservation annulée", SUCCESS_COLOR);
+
+// Send notification about cancellation
+if (res != null) {
+    Salle salle = salleDAO.trouverParId(res.getSalleId());
+    String salleName = salle != null ? salle.getNom() : "Salle " + res.getSalleId();
+    NotificationSender.notifyCancelledReservation(
+        res.getSalleId(),
+        salleName,
+        res.getDateReservation().toString(),
+        res.getHeureDebut().toString().substring(0, 5),
+        res.getHeureFin().toString().substring(0, 5)
+    );
+}
 
 loadReservations();
 

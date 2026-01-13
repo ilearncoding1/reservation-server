@@ -123,11 +123,9 @@ public class ServiceMonitor extends JPanel {
         JPanel controlPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         controlPanel.setOpaque(false);
         
-        JCheckBox autoRefreshCheck = new JCheckBox("Auto-actualisation", true);
-        autoRefreshCheck.setFont(BODY_FONT);
-        autoRefreshCheck.setOpaque(false);
-        autoRefreshCheck.addActionListener(e -> {
-            autoRefresh = autoRefreshCheck.isSelected();
+        // Modern toggle switch for auto-refresh
+        JPanel autoRefreshToggle = createModernToggle("Auto-actualisation", true, (selected) -> {
+            autoRefresh = selected;
             if (autoRefresh) {
                 startAutoRefresh();
             } else {
@@ -138,7 +136,7 @@ public class ServiceMonitor extends JPanel {
         JButton refreshBtn = createStyledButton("Actualiser", SUCCESS_COLOR);
         refreshBtn.addActionListener(e -> checkAllServices());
         
-        controlPanel.add(autoRefreshCheck);
+        controlPanel.add(autoRefreshToggle);
         controlPanel.add(refreshBtn);
         
         header.add(titleLabel, BorderLayout.WEST);
@@ -413,6 +411,9 @@ public class ServiceMonitor extends JPanel {
         button.setFont(new Font("Segoe UI", Font.BOLD, 11));
         button.setForeground(Color.WHITE);
         button.setBackground(bgColor);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorderPainted(false);
         button.setBorder(new EmptyBorder(8, 15, 8, 15));
         button.setFocusPainted(false);
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -430,6 +431,68 @@ public class ServiceMonitor extends JPanel {
         });
         
         return button;
+    }
+    
+    // Create a modern styled toggle switch for checkbox
+    private JPanel createModernToggle(String labelText, boolean initialState, java.util.function.Consumer<Boolean> onToggle) {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        panel.setOpaque(false);
+        
+        // Create toggle button styled as modern switch
+        JToggleButton toggle = new JToggleButton();
+        toggle.setSelected(initialState);
+        toggle.setPreferredSize(new Dimension(50, 26));
+        toggle.setFocusPainted(false);
+        toggle.setBorderPainted(false);
+        toggle.setContentAreaFilled(false);
+        toggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        // Custom painting for modern switch look
+        toggle.setUI(new javax.swing.plaf.basic.BasicToggleButtonUI() {
+            @Override
+            public void paint(Graphics g, JComponent c) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                int width = c.getWidth();
+                int height = c.getHeight();
+                
+                // Background track
+                if (toggle.isSelected()) {
+                    g2.setColor(SUCCESS_COLOR);
+                } else {
+                    g2.setColor(new Color(180, 180, 180));
+                }
+                g2.fillRoundRect(0, 3, width, height - 6, height - 6, height - 6);
+                
+                // Circle thumb
+                g2.setColor(Color.WHITE);
+                int thumbX = toggle.isSelected() ? width - height + 4 : 4;
+                g2.fillOval(thumbX, 5, height - 10, height - 10);
+                
+                // Add subtle shadow
+                g2.setColor(new Color(0, 0, 0, 30));
+                g2.drawOval(thumbX, 5, height - 10, height - 10);
+                
+                g2.dispose();
+            }
+        });
+        
+        toggle.addActionListener(e -> {
+            if (onToggle != null) {
+                onToggle.accept(toggle.isSelected());
+            }
+            toggle.repaint();
+        });
+        
+        JLabel label = new JLabel(labelText);
+        label.setFont(BODY_FONT);
+        label.setForeground(TEXT_PRIMARY);
+        
+        panel.add(toggle);
+        panel.add(label);
+        
+        return panel;
     }
     
     // ===== Service Check Methods =====

@@ -264,9 +264,25 @@ public class NotificationClient {
         button.setFont(new Font("Segoe UI", Font.BOLD, 10));
         button.setForeground(Color.WHITE);
         button.setBackground(bgColor);
-        button.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorderPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         button.setFocusPainted(false);
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        // Add hover effect
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseEntered(java.awt.event.MouseEvent e) {
+                button.setBackground(bgColor.darker());
+            }
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                button.setBackground(bgColor);
+            }
+        });
+        
         return button;
     }
     
