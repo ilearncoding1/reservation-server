@@ -278,9 +278,9 @@ public class ServiceMonitor extends JPanel {
             java.awt.datatransfer.StringSelection selection = new java.awt.datatransfer.StringSelection(text);
             java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
             
-            // Show brief feedback
+            // Show brief feedback - just a simple message, not the full text
             JOptionPane.showMessageDialog(this, 
-                "Copié: " + text, 
+                "Contenu copié dans le presse-papiers!", 
                 "Copié!", JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception e) {
             System.err.println("Failed to copy to clipboard: " + e.getMessage());

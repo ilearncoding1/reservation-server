@@ -34,6 +34,12 @@ Ce projet implémente un système de réservation de salles de réunion distribu
 - Assign roles (Admin/User)
 - Secure password handling
 
+### 🔔 Real-time Notifications
+- Subscribe to room notifications
+- **Persistent subscriptions** - preferences saved to database
+- Subscriptions restored after logout/login
+- Auto-connect to notification server
+
 ### 📊 Export & Backup
 - Export statistics to CSV
 - Export any table to CSV
@@ -66,11 +72,19 @@ Ce projet implémente un système de réservation de salles de réunion distribu
 com.reservation/
 ├── model/                    # Entités (Salle, Reservation, Utilisateur)
 ├── dao/                      # Data Access Objects
+│   ├── SalleDAO.java
+│   ├── ReservationDAO.java
+│   ├── UtilisateurDAO.java
+│   └── NotificationSubscriptionDAO.java
 ├── rest/                     # Services REST (JAX-RS)
 ├── soap/                     # Services SOAP (JAX-WS)
 ├── rmi/                      # Services RMI
 ├── socket/                   # Serveur/Client Socket TCP
 ├── gui/                      # Interface graphique Swing
+│   ├── ReservationDashboard.java
+│   ├── ServiceMonitor.java
+│   ├── StatisticsDashboard.java
+│   └── NotificationClient.java
 ├── util/                     # Utilitaires (DBConnection)
 └── MainServer.java           # Lanceur principal
 ```
@@ -90,10 +104,15 @@ com.reservation/
    cd reservation-server
    ```
 
-2. **Set up the database**
+2. **Set up the database (using XAMPP MySQL)**
+   - Start XAMPP and ensure MySQL is running
+   - Open phpMyAdmin (http://localhost/phpmyadmin)
+   - Run the SQL script:
    ```bash
    mysql -u root -p < src/main/resources/database.sql
    ```
+   
+   Or import `database.sql` via phpMyAdmin.
 
 3. **Configure database connection**
    
@@ -113,6 +132,15 @@ com.reservation/
    ```bash
    mvn exec:java -Dexec.mainClass="com.reservation.MainServer"
    ```
+
+### Database Tables
+
+| Table | Description |
+|-------|-------------|
+| `utilisateurs` | User accounts with roles |
+| `salles` | Meeting rooms with type and equipment |
+| `reservations` | Room bookings with dates and status |
+| `notification_subscriptions` | User notification preferences (auto-created) |
 
 ### Types de Salles
 
@@ -151,6 +179,11 @@ DELETE /api/reservations/{id}         - Cancel reservation
 ### Socket Server (Port 9999)
 Real-time notification system for live updates.
 
+**Features:**
+- Subscribe to room notifications
+- Receive real-time alerts when reservations are created/cancelled
+- **Persistent subscriptions** stored in database (restored on login)
+
 **Commands:**
 ```
 SUBSCRIBE:<salleId>    - Subscribe to room notifications
@@ -174,10 +207,12 @@ QUIT                   - Disconnect
 
 ### Key Features
 - Auto-connect to notification server on startup
+- **Persistent notification subscriptions** (saved to database)
 - Real-time service status monitoring
 - Clean, modern UI without cluttered statistics
 - Scrollable panels for all content
 - Responsive layout
+- Copy to clipboard with simple confirmation message
 
 ## 🎨 Custom Icons
 
@@ -188,13 +223,14 @@ The application uses 30+ custom icons for a modern look:
 - Form icons (email, password, user)
 - Service icons (server, notification)
 
-## 📸 Screenshots
 
-*Coming soon*
 
-## 👤 Author
+## 👤 Authors
 
-**ilearncoding1**
+- **ilearncoding1** (AYA EL BADRI)
+- AYA LAHGUI
+- OUMAIMA HORMA
+
 
 ## 📝 License
 

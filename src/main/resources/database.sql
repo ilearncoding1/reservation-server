@@ -49,6 +49,19 @@ CREATE TABLE IF NOT EXISTS reservations (
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
 );
 
+-- ============================================
+-- Table: notification_subscriptions (User room notification preferences)
+-- ============================================
+CREATE TABLE IF NOT EXISTS notification_subscriptions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    utilisateur_id INT NOT NULL,
+    salle_id INT NOT NULL,
+    date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    FOREIGN KEY (salle_id) REFERENCES salles(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_subscription (utilisateur_id, salle_id)
+);
+
 -- Index for faster queries
 CREATE INDEX idx_reservations_salle_date ON reservations(salle_id, date_reservation);
 CREATE INDEX idx_reservations_utilisateur ON reservations(utilisateur_id);

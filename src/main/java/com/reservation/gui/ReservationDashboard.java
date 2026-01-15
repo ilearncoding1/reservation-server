@@ -98,6 +98,8 @@ private ReservationDAO reservationDAO = new ReservationDAO();
 
 private UtilisateurDAO utilisateurDAO = new UtilisateurDAO();
 
+private NotificationSubscriptionDAO notificationSubscriptionDAO = new NotificationSubscriptionDAO();
+
 
 // Current user
 
@@ -746,6 +748,10 @@ tabbedPane.setBorder(new EmptyBorder(10, 15, 15, 15));
 
 // Initialize notification client and auto-connect
 notificationClient = new NotificationClient();
+
+// Initialize notification subscriptions table
+notificationSubscriptionDAO.initTable();
+
 autoConnectNotifications();
 
 // Dashboard tab (first - homepage with stats)
@@ -1401,6 +1407,10 @@ private JPanel createMiniRoomToggle(Salle salle) {
     toggle.setContentAreaFilled(false);
     toggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
     
+    // Load saved subscription state from database
+    boolean isSubscribed = notificationSubscriptionDAO.isSubscribed(currentUser.getId(), salleId);
+    toggle.setSelected(isSubscribed);
+    
     toggle.setUI(new javax.swing.plaf.basic.BasicToggleButtonUI() {
         @Override
         public void paint(Graphics g, JComponent c) {
@@ -1427,8 +1437,8 @@ private JPanel createMiniRoomToggle(Salle salle) {
     
     // Create label before action listener so it can be referenced
     JLabel label = new JLabel(salle.getNom());
-    label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-    label.setForeground(TEXT_PRIMARY);
+    label.setFont(isSubscribed ? new Font("Segoe UI", Font.BOLD, 12) : new Font("Segoe UI", Font.PLAIN, 12));
+    label.setForeground(isSubscribed ? SUCCESS_COLOR : TEXT_PRIMARY);
     
     toggle.addActionListener(e -> {
         // Auto-connect if not connected
@@ -1436,7 +1446,7 @@ private JPanel createMiniRoomToggle(Salle salle) {
             if (!notificationClient.connect()) {
                 toggle.setSelected(false);
                 showStyledMessage("Erreur de Connexion", 
-                    "❌ Le serveur de notifications n'est pas disponible.\nVérifiez que le serveur Socket est démarré.", 
+                    "Le serveur de notifications n'est pas disponible.\nVérifiez que le serveur Socket est démarré.", 
                     DANGER_COLOR);
                 return;
             }
@@ -1444,10 +1454,14 @@ private JPanel createMiniRoomToggle(Salle salle) {
         
         if (toggle.isSelected()) {
             notificationClient.subscribeToRoom(salleId);
+            // Save to database
+            notificationSubscriptionDAO.subscribe(currentUser.getId(), salleId);
             label.setForeground(SUCCESS_COLOR);
             label.setFont(new Font("Segoe UI", Font.BOLD, 12));
         } else {
             notificationClient.unsubscribeFromRoom(salleId);
+            // Remove from database
+            notificationSubscriptionDAO.unsubscribe(currentUser.getId(), salleId);
             label.setForeground(TEXT_PRIMARY);
             label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         }
@@ -1811,11 +1825,27 @@ private JPanel createSubscriptionPanel() {
 // Create a modern styled room subscription card
 private JPanel createRoomSubscriptionCard(Salle salle) {
     JPanel card = new JPanel(new BorderLayout(10, 0));
-    card.setBackground(new Color(248, 249, 250));
-    card.setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createLineBorder(new Color(230, 230, 230), 1),
-        BorderFactory.createEmptyBorder(10, 12, 10, 12)
-    ));
+    
+    // Modern toggle switch
+    final int salleId = salle.getId();
+    
+    // Load saved subscription state from database
+    boolean isSubscribed = notificationSubscriptionDAO.isSubscribed(currentUser.getId(), salleId);
+    
+    // Set initial card appearance based on subscription state
+    if (isSubscribed) {
+        card.setBackground(new Color(232, 245, 233)); // Light green
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(SUCCESS_COLOR, 2),
+            BorderFactory.createEmptyBorder(10, 12, 10, 12)
+        ));
+    } else {
+        card.setBackground(new Color(248, 249, 250));
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(230, 230, 230), 1),
+            BorderFactory.createEmptyBorder(10, 12, 10, 12)
+        ));
+    }
     card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
     
     // Room icon and info
@@ -1838,9 +1868,8 @@ private JPanel createRoomSubscriptionCard(Salle salle) {
     leftPanel.add(new JLabel(" • "));
     leftPanel.add(roomId);
     
-    // Modern toggle switch
-    final int salleId = salle.getId();
     JToggleButton toggle = new JToggleButton();
+    toggle.setSelected(isSubscribed); // Set initial state from database
     toggle.setPreferredSize(new Dimension(50, 26));
     toggle.setFocusPainted(false);
     toggle.setBorderPainted(false);
@@ -1890,7 +1919,7 @@ private JPanel createRoomSubscriptionCard(Salle salle) {
             } else {
                 toggle.setSelected(false);
                 showStyledMessage("Erreur de Connexion", 
-                    "❌ Le serveur de notifications n'est pas disponible.\nVérifiez que le serveur Socket (port 9999) est démarré.", 
+                    "Le serveur de notifications n'est pas disponible.\nVérifiez que le serveur Socket (port 9999) est démarré.", 
                     DANGER_COLOR);
                 return;
             }
@@ -1898,26 +1927,30 @@ private JPanel createRoomSubscriptionCard(Salle salle) {
         
         if (toggle.isSelected()) {
             notificationClient.subscribeToRoom(salleId);
+            // Save to database
+            notificationSubscriptionDAO.subscribe(currentUser.getId(), salleId);
             card.setBackground(new Color(232, 245, 233)); // Light green
             card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(SUCCESS_COLOR, 2),
                 BorderFactory.createEmptyBorder(10, 12, 10, 12)
             ));
-            showStyledMessage("✅ Notifications Activées", 
+            showStyledMessage("Notifications Activées", 
                 "Vous recevrez des notifications en temps réel pour:\n" +
-                "📍 " + salle.getNom() + "\n\n" +
+                salle.getNom() + "\n\n" +
                 "Vous serez alerté lors de nouvelles réservations ou annulations.", 
                 SUCCESS_COLOR);
         } else {
             notificationClient.unsubscribeFromRoom(salleId);
+            // Remove from database
+            notificationSubscriptionDAO.unsubscribe(currentUser.getId(), salleId);
             card.setBackground(new Color(248, 249, 250));
             card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(230, 230, 230), 1),
                 BorderFactory.createEmptyBorder(10, 12, 10, 12)
             ));
-            showStyledMessage("🔕 Notifications Désactivées", 
+            showStyledMessage("Notifications Désactivées", 
                 "Vous ne recevrez plus de notifications pour:\n" +
-                "📍 " + salle.getNom(), 
+                salle.getNom(), 
                 WARNING_COLOR);
         }
         toggle.repaint();
@@ -3377,7 +3410,7 @@ sallesTableModel.addRow(new Object[]{
 
 s.getId(), s.getNom(), s.getType(), s.getCapacite(),
 
-s.getEquipements(), s.isDisponible() ? "✅ Oui" : "❌ Non"
+s.getEquipements(), s.isDisponible() ? "Oui" : "Non"
 
 });
 
