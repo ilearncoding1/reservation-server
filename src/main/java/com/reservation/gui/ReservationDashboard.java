@@ -197,6 +197,10 @@ private void setupKeyboardShortcuts() {
                         exportTableToCSV(sallesTable, "salles");
                     } else if (tabbedPane.getSelectedIndex() == 1) {
                         exportTableToCSV(reservationsTable, "reservations");
+                    } else if (tabbedPane.getSelectedIndex() == 2 && usersTable != null) {
+                        exportTableToCSV(usersTable, "utilisateurs");
+                    } else {
+                        showStyledMessage("Export", "Aucune table à exporter sur cet onglet.", WARNING_COLOR);
                     }
                     return true;
                 case KeyEvent.VK_Q: // Ctrl+Q - Quit
